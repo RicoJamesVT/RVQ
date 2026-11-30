@@ -14757,6 +14757,7 @@ function makeShop(id, opts) {
     positivePie: opts.positivePie || false,
     hungerMountain: opts.hungerMountain || false,
     sarduccis: opts.sarduccis || false,
+    taproom: opts.taproom || false,
     cbPrints: opts.cbPrints || false,
     talent: opts.talent || false,
     echoCenter: opts.echoCenter || false,
@@ -16053,6 +16054,7 @@ function makeMontpelier() {
     ['N5', 'N', 46, 6, 4], ['N6', 'N', 52, 5, 5], ['N7', 'N', 57, 6, 4],
     ['S1', 'S', 5, 7, 4], ['S2', 'S', 12, 8, 4], ['S3', 'S', 20, 7, 4], ['S4', 'S', 27, 5, 4],
     ['S5', 'S', 45, 7, 4], ['S6', 'S', 52, 8, 4],
+    ['N0', 'N', 0, 5, 5],   // THREE PENNY TAPROOM's lot (far west, just past the return portal) -- appended last so no other block's look shifts
   ];
   // [wall, trim/cornice, awning]
   const BLOCK_LOOKS = [
@@ -16144,6 +16146,16 @@ function makeMontpelier() {
   Object.assign(sarduccisB, { name: "SARDUCCI'S", montScenery: 'sarduccis', wall: '#3e2619', roof: '#2f4a3e', awning: '#7d1f2b', doorX: SARDUCCIS_DOOR.x });
   g[SARDUCCIS_DOOR.y][SARDUCCIS_DOOR.x] = 'D';
 
+  // --- THREE PENNY TAPROOM: the pub in the new N0 slot (x 0-4, rows 19-23), the first block on Main Street's north side after the
+  // return portal, right next to BUCH SPIELER RECORDS. Same trick as the other shops: N0 is re-dressed here (montScenery 'taproom' ->
+  // drawMontpelierTaproom) and gets a door: the 'D' tile at (1, 23) opens onto the sidewalk (row 24). Entering leads to the `taproom`
+  // shop (see `shops`). The door x must sit 1 tile in from the lot's left edge so it lines up with the glass door painted in
+  // drawMontpelierTaproom().
+  const TAPROOM_DOOR = { x: 1, y: 23 };
+  const taproomB = montBuildings.find((b) => b.lot === 'N0');
+  Object.assign(taproomB, { name: 'THREE PENNY TAPROOM', montScenery: 'taproom', wall: '#5a2a26', roof: '#efe8d6', awning: '#17171b', doorX: TAPROOM_DOOR.x });
+  g[TAPROOM_DOOR.y][TAPROOM_DOOR.x] = 'D';
+
   // --- trees. Dense woods on Hubbard Park hill (NW), the ridge behind the State House, the north-east
   // hills along the North Branch and the south hills; sparse elsewhere. Never on streets, paving, water or
   // building footprints, and always a one-tile margin so nothing boxes the player in.
@@ -16221,6 +16233,7 @@ function makeMontpelier() {
     // Drawing data for drawMontpelierDecorations() -- everything in world pixels.
     montpelier: { dashes, crosswalks, lamps },
     capitolDoor: { x: CAPITOL_DOOR.x, y: CAPITOL_DOOR.y },   // CAPITOL GROUNDS -> `capitolgrounds` (see the door wiring above `const maps`)
+    taproomDoor: { x: TAPROOM_DOOR.x, y: TAPROOM_DOOR.y },   // THREE PENNY TAPROOM -> `taproom` (see the door wiring above `const maps`)
     sarduccisDoor: { x: SARDUCCIS_DOOR.x, y: SARDUCCIS_DOOR.y },   // SARDUCCI'S -> `sarduccis` (see the door wiring above `const maps`)
     hungerMountainDoor: { x: COOP_DOOR.x, y: COOP_DOOR.y },   // HUNGER MOUNTAIN CO-OP -> `hungermountain` (see the door wiring above `const maps`)
     positivePieDoor: { x: PIE_DOOR.x, y: PIE_DOOR.y },   // POSITIVE PIE -> `positivepie` (see the door wiring above `const maps`)
@@ -17970,6 +17983,38 @@ const shops = {
       ] },
     crates: [],
   }),
+  // THREE PENNY TAPROOM -- the cozy Vermont pub on MONTPELIER's Main Street (N0 block, the far-west lot just past the return portal;
+  // door at (1, 23), see makeMontpelier() + drawMontpelierTaproom()). `world: 'montpelier'` ties it to that level. `taproom: true` gets
+  // its own interior (drawTaproomInterior): exposed brick, beams with string lights, a wood stove + firewood rack, a moose head, a
+  // dartboard, a chalkboard tap list over the back bar, plaid settle benches and round pub tables. Solid props are plain tiles the
+  // painter dresses up: blockTiles = the whole back-wall row (1..12,1), firewood (1,2), wood stove (2,2), settle bench (1,4)(1,5),
+  // booth (12,6)(12,7), bar stools (9,4)(11,4); extraTables = pub tables (3,5)(3,8)(10,7). The bar is row 3 cols 9-12 (tableRange) with
+  // the BARTENDER at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (cols 6-7, rows 4-8) stays open. No
+  // record crates in here.
+  taproom: makeShop('taproom', {
+    world: 'montpelier',
+    floor: '#6b4527', plank: '#4e311b', wallColor: '#3b2a23',
+    taproom: true,
+    tableRange: { start: 9, end: 12 },
+    blockTiles: [
+      [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [12, 1],
+      [1, 2], [2, 2], [1, 4], [1, 5], [12, 6], [12, 7], [9, 4], [11, 4],
+    ],
+    extraTables: [[3, 5], [3, 8], [10, 7]],
+    keeper: { x: 11, y: 2, name: 'THE BARTENDER', shirt: '#2f4a3b', skin: '#d9a47c',
+      lines: [
+        "Welcome to the Three Penny. Pull up a stool. The stove's been going since October, and it'll go until May.",
+        "Three pennies. That's what a pint cost once, supposedly. Now it's a few dollars more, but the stove is still free.",
+        "Twenty taps, and most of them poured within an hour's drive of this room. That's Vermont. We brag about the distance.",
+        'See the board? It changes with the seasons. Mud season, stick season, ski season. Nobody has ever asked for summer season.',
+        'The moose came with the building. We asked it to leave. It stayed. Now it handles security.',
+        'Darts are in the corner. House rule: if you hit the wall, you buy the next round. The wall has been hit a lot.',
+        "Antiques shop next door has a cash register older than this bar. It never rings up right, but it sure looks good.",
+        'Looking for records? Buch Spieler is right next door, just east. Go dig. I will hold your stool.',
+        'Charlie-O\'s is down the block if you want louder. Down here the loudest thing is the kettle.',
+      ] },
+    crates: [],
+  }),
   // THE MONKEY HOUSE -- bar/restaurant + live-music venue on the Winooski
   // northwest lawn (see makeWinooski()). `monkeyHouse: true` gets its own
   // interior (drawMonkeyHouseInterior): a pool table up front by the door, a
@@ -18669,6 +18714,9 @@ transitions['hungermountain:' + key(6, 9)] = { map: 'montpelier', x: montpelier.
 // SARDUCCI'S door wiring (Montpelier, LEVEL 5) -- same pattern; leaving drops the player on the sidewalk below the door.
 transitions['montpelier:' + key(montpelier.sarduccisDoor.x, montpelier.sarduccisDoor.y)] = { map: 'sarduccis', x: 6.5, y: 7.5 };
 transitions['sarduccis:' + key(6, 9)] = { map: 'montpelier', x: montpelier.sarduccisDoor.x + 0.5, y: montpelier.sarduccisDoor.y + 1.6 };
+// THREE PENNY TAPROOM door wiring (Montpelier, LEVEL 5) -- same pattern; leaving drops the player on the sidewalk below the door.
+transitions['montpelier:' + key(montpelier.taproomDoor.x, montpelier.taproomDoor.y)] = { map: 'taproom', x: 6.5, y: 7.5 };
+transitions['taproom:' + key(6, 9)] = { map: 'montpelier', x: montpelier.taproomDoor.x + 0.5, y: montpelier.taproomDoor.y + 1.6 };
 const maps = { town, ...shops, swamp, skatepark, winooski, montpelier };
 
 // Reshuffles, within EACH location that has one, which of that location's
@@ -36466,6 +36514,7 @@ function render(time) {
   if (map.positivePie) drawPositivePieInterior(time);
   if (map.hungerMountain) drawHungerMountainInterior(time);
   if (map.sarduccis) drawSarduccisInterior(time);
+  if (map.taproom) drawTaproomInterior(time);
   if (map.monkeyHouse) drawMonkeyHouseInterior(time);
   if (map.bellevue) drawBellevueInterior(time);
   if (map.miseryLoves) drawMiseryLovesInterior(time);
@@ -37880,6 +37929,7 @@ function drawMontpelierScenery(b, px, py, w, h) {
   else if (b.montScenery === 'positivepie') drawMontpelierPositivePie(px, py, w, h);
   else if (b.montScenery === 'hungermountain') drawMontpelierHungerMountain(px, py, w, h);
   else if (b.montScenery === 'sarduccis') drawMontpelierSarduccis(px, py, w, h);
+  else if (b.montScenery === 'taproom') drawMontpelierTaproom(px, py, w, h);
   else drawMontpelierBrickBlock(b, px, py, w, h);
 }
 
@@ -40962,6 +41012,132 @@ function drawMontpelierSarduccis(px, py, w, h) {
   ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(px, py + h - 3, w, 3);
 }
 
+// THREE PENNY TAPROOM: the pub in MONTPELIER's far-west lot (5x5 tiles, x 0-4, rows 19-23, just west of BUCH SPIELER RECORDS),
+// modeled on the real pub's photo: dark red-brown clapboard upper floor with white-trimmed windows (two glowing warm), a cream
+// sign board with black serif "THREE PENNY TAPROOM" (big initials), a black-and-white striped awning, hanging flower baskets, a
+// glass-paned wood door (tile column 1, x 32-64) and a big warm window onto the pub with patrons' silhouettes and flickering
+// amber + red neon. Painted into a 160x160 box.
+function drawMontpelierTaproom(px, py, w, h) {
+  const t = performance.now() / 1000;
+  const X = (x) => px + x, Y = (y) => py + y;
+  const TRIM = '#efe8d6', INK = '#16120f';
+  ctx.fillStyle = '#120a08'; ctx.fillRect(px - 1, py - 1, w + 2, h + 2);
+  ctx.fillStyle = '#5a2a26'; ctx.fillRect(px, py, w, h);
+  for (let yy = 12; yy < 112; yy += 5) {                       // clapboard courses
+    ctx.fillStyle = 'rgba(0,0,0,0.26)'; ctx.fillRect(X(0), Y(yy), w, 1);
+    ctx.fillStyle = 'rgba(255,200,170,0.07)'; ctx.fillRect(X(0), Y(yy + 1), w, 1);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(X(0), Y(0), 3, h);
+  ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(X(w - 3), Y(0), 3, h);
+  // ---- cornice with dentils
+  ctx.fillStyle = TRIM; ctx.fillRect(X(0), Y(0), w, 9);
+  for (let dx = 3; dx < w - 3; dx += 7) { ctx.fillStyle = 'rgba(0,0,0,0.20)'; ctx.fillRect(X(dx), Y(2), 3, 4); }
+  ctx.fillStyle = '#c9c1ac'; ctx.fillRect(X(0), Y(9), w, 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.fillRect(X(0), Y(11), w, 2);
+  // ---- upper-floor windows (the right two are lit)
+  [12, 65, 118].forEach((wx, i) => {
+    const lit = i !== 0;
+    ctx.fillStyle = TRIM; ctx.fillRect(X(wx - 3), Y(14), 36, 43);
+    ctx.fillStyle = '#2a1a12'; ctx.fillRect(X(wx), Y(17), 30, 37);
+    const g = ctx.createLinearGradient(0, Y(18), 0, Y(53));
+    if (lit) { g.addColorStop(0, '#ffe7a8'); g.addColorStop(1, '#e9a24a'); } else { g.addColorStop(0, '#8fa9bb'); g.addColorStop(1, '#4d6577'); }
+    ctx.fillStyle = g; ctx.fillRect(X(wx + 1.5), Y(18.5), 27, 34);
+    ctx.fillStyle = lit ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.18)';
+    if (lit) ctx.fillRect(X(wx + 1.5), Y(18.5), 27, 6);
+    else { ctx.beginPath(); ctx.moveTo(X(wx + 3), Y(19)); ctx.lineTo(X(wx + 13), Y(19)); ctx.lineTo(X(wx + 3), Y(38)); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = TRIM; ctx.fillRect(X(wx + 14), Y(17), 2, 37); ctx.fillRect(X(wx), Y(34), 30, 2);
+    ctx.fillStyle = '#d6cfba'; ctx.fillRect(X(wx - 4), Y(54), 38, 3);
+  });
+  // ---- sign board: cream face, maroon border, black serif lettering with big initials
+  ctx.fillStyle = '#c9c1ac'; ctx.fillRect(X(0), Y(58), w, 2);
+  ctx.fillStyle = '#3a1a16'; ctx.fillRect(X(2), Y(60), w - 4, 30);
+  ctx.fillStyle = '#ebe1c6'; ctx.fillRect(X(4), Y(62), w - 8, 26);
+  ctx.fillStyle = 'rgba(0,0,0,0.07)'; ctx.fillRect(X(4), Y(85), w - 8, 3);
+  ctx.strokeStyle = '#6e2a2a'; ctx.lineWidth = 1; ctx.strokeRect(X(7.5), Y(65.5), w - 15, 19);
+  const words = ['THREE', 'PENNY', 'TAPROOM'];
+  const fnt = (sz) => 'bold ' + sz + 'px Georgia, "Times New Roman", serif';
+  const measure = (sz) => {
+    let tot = 0;
+    words.forEach((wd, wi) => {
+      for (let i = 0; i < wd.length; i++) { ctx.font = fnt(i === 0 ? sz * 1.4 : sz); tot += ctx.measureText(wd[i]).width + 0.5; }
+      if (wi < words.length - 1) tot += sz * 0.75;
+    });
+    return tot;
+  };
+  let s = 11; while (measure(s) > w - 24 && s > 5) s -= 0.5;
+  let cx = X((w - measure(s)) / 2);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK;
+  words.forEach((wd, wi) => {
+    for (let i = 0; i < wd.length; i++) { ctx.font = fnt(i === 0 ? s * 1.4 : s); ctx.fillText(wd[i], cx, Y(79)); cx += ctx.measureText(wd[i]).width + 0.5; }
+    cx += s * 0.75;
+  });
+  // ---- black-and-white striped awning (sloped) + valance
+  ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.fillRect(X(0), Y(90), w, 3);
+  const N = 16;
+  for (let i = 0; i < N; i++) {
+    const tx0 = 8 + i * (w - 16) / N, tx1 = 8 + (i + 1) * (w - 16) / N, bx0 = -1 + i * (w + 2) / N, bx1 = -1 + (i + 1) * (w + 2) / N;
+    ctx.fillStyle = (i % 2) ? '#f4f1ea' : '#17171b';
+    ctx.beginPath(); ctx.moveTo(X(tx0), Y(93)); ctx.lineTo(X(tx1), Y(93)); ctx.lineTo(X(bx1), Y(109)); ctx.lineTo(X(bx0), Y(109)); ctx.closePath(); ctx.fill();
+    ctx.fillRect(X(i * w / N), Y(109), w / N + 0.5, 5);
+  }
+  const ag = ctx.createLinearGradient(0, Y(93), 0, Y(114)); ag.addColorStop(0, 'rgba(255,255,255,0.20)'); ag.addColorStop(1, 'rgba(0,0,0,0.12)');
+  ctx.fillStyle = ag; ctx.fillRect(X(0), Y(93), w, 21);
+  ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(X(0), Y(114), w, 7);
+  // ---- storefront
+  ctx.fillStyle = '#241109'; ctx.fillRect(X(0), Y(114), w, h - 114);
+  const nf = Math.max(0.35, 0.80 + 0.20 * Math.sin(t * 7) * Math.sin(t * 2.3) - (Math.sin(t * 0.9) > 0.985 ? 0.5 : 0));
+  // left window (flower basket side)
+  ctx.fillStyle = '#3a2012'; ctx.fillRect(X(3), Y(121), 27, 33);
+  const lg = ctx.createLinearGradient(0, Y(123), 0, Y(152)); lg.addColorStop(0, '#ffcf86'); lg.addColorStop(1, '#b9672a');
+  ctx.fillStyle = lg; ctx.fillRect(X(5), Y(123), 23, 29);
+  ctx.fillStyle = 'rgba(40,20,10,0.55)'; ctx.fillRect(X(8), Y(138), 6, 14); ctx.fillRect(X(18), Y(142), 7, 10);
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.moveTo(X(6), Y(124)); ctx.lineTo(X(13), Y(124)); ctx.lineTo(X(6), Y(140)); ctx.closePath(); ctx.fill();
+  // wood door with glass panes (tile column 1)
+  ctx.fillStyle = '#2a140a'; ctx.fillRect(X(32), Y(115), 32, h - 115);
+  ctx.fillStyle = '#5a3418'; ctx.fillRect(X(34), Y(117), 28, h - 117);
+  const dg = ctx.createLinearGradient(0, Y(119), 0, Y(152)); dg.addColorStop(0, '#ffe3a0'); dg.addColorStop(1, '#d98a40');
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 2; k++) { ctx.fillStyle = dg; ctx.fillRect(X(37 + k * 12), Y(120 + r * 11), 10, 9.5); }
+  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.moveTo(X(37), Y(120)); ctx.lineTo(X(43), Y(120)); ctx.lineTo(X(37), Y(134)); ctx.fill();
+  ctx.fillStyle = '#6a4224'; ctx.fillRect(X(37), Y(153), 22, 4);
+  ctx.fillStyle = '#c9a24a'; ctx.fillRect(X(57), Y(138), 2.5, 6);
+  ctx.fillStyle = 'rgba(255,60,60,0.22)'; ctx.fillRect(X(42), Y(131), 14, 5);
+  ctx.fillStyle = 'rgba(255,110,110,' + nf.toFixed(2) + ')'; ctx.font = '900 4.5px "Arial Black", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('OPEN', X(49), Y(135.3));
+  ctx.fillStyle = '#8a8272'; ctx.fillRect(X(32), Y(157), 32, 3);
+  // big pub window with patrons
+  ctx.fillStyle = '#3a2012'; ctx.fillRect(X(67), Y(119), 91, 35);
+  const wgr = ctx.createLinearGradient(0, Y(121), 0, Y(152)); wgr.addColorStop(0, '#ffd88a'); wgr.addColorStop(1, '#d9892f');
+  ctx.fillStyle = wgr; ctx.fillRect(X(69), Y(121), 87, 31);
+  ctx.fillStyle = 'rgba(255,230,160,0.5)'; ctx.beginPath(); ctx.arc(X(126), Y(124), 7, 0, Math.PI * 2); ctx.fill();   // pendant glow
+  const person = (pxc, shirt) => {
+    ctx.fillStyle = '#2a1a14'; ctx.beginPath(); ctx.arc(X(pxc), Y(133), 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = shirt; ctx.fillRect(X(pxc - 5.5), Y(136.5), 11, 15);
+  };
+  person(90, '#3a2418'); person(103, '#6a4a3a'); person(138, '#2a1f2e');
+  ctx.fillStyle = '#1c0f08'; ctx.fillRect(X(76), Y(142), 78, 3);
+  ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.fillRect(X(112), Y(138), 2, 4); ctx.fillRect(X(121), Y(138), 2, 4);
+  ctx.fillStyle = '#3a2012'; ctx.fillRect(X(110), Y(121), 2, 31);
+  // amber neon + red OPEN neon in the glass
+  ctx.strokeStyle = 'rgba(255,170,40,0.30)'; ctx.lineWidth = 4; ctx.strokeRect(X(75), Y(124), 20, 11);
+  ctx.strokeStyle = 'rgba(255,196,80,' + nf.toFixed(2) + ')'; ctx.lineWidth = 1.3; ctx.strokeRect(X(75), Y(124), 20, 11);
+  ctx.fillStyle = 'rgba(255,200,90,' + nf.toFixed(2) + ')'; ctx.fillRect(X(81), Y(127), 8, 5); ctx.fillRect(X(89), Y(128), 2, 3);
+  ctx.fillStyle = 'rgba(255,50,50,0.28)'; ctx.fillRect(X(128), Y(124), 24, 10);
+  ctx.fillStyle = 'rgba(255,90,90,' + nf.toFixed(2) + ')'; ctx.font = '900 6px "Arial Black", Arial, sans-serif'; ctx.fillText('OPEN', X(140), Y(132));
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.beginPath(); ctx.moveTo(X(70), Y(122)); ctx.lineTo(X(84), Y(122)); ctx.lineTo(X(70), Y(146)); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3a2012'; ctx.fillRect(X(67), Y(153), 91, 7);
+  // hanging flower baskets under the awning
+  const basket = (bx, bloom) => {
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(X(bx - 6), Y(114)); ctx.lineTo(X(bx - 2), Y(124)); ctx.moveTo(X(bx + 6), Y(114)); ctx.lineTo(X(bx + 2), Y(124)); ctx.stroke();
+    ctx.fillStyle = '#2f6a2a'; ctx.beginPath(); ctx.arc(X(bx), Y(128), 8, Math.PI, 0); ctx.fill(); ctx.fillRect(X(bx - 8), Y(128), 16, 2);
+    ctx.fillStyle = '#4a3418'; ctx.beginPath(); ctx.arc(X(bx), Y(129), 7, 0, Math.PI); ctx.fill();
+    for (const [dx, dy] of [[-6, -3], [-2, -7], [3, -5], [6, -2], [0, -2], [-4, 0], [4, 1]]) {
+      ctx.fillStyle = bloom; ctx.beginPath(); ctx.arc(X(bx + dx), Y(126 + dy), 2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#58a24a'; ctx.fillRect(X(bx - 8), Y(130), 2, 6); ctx.fillRect(X(bx + 6), Y(130), 2, 8);
+  };
+  basket(16, '#f4f0e8'); basket(150, '#e8742a');
+  ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(px, py + h - 3, w, 3);
+}
+
 // ---------------------------------------------------------------- SARDUCCI'S INTERIOR (Montpelier, LEVEL 5)
 // The inside of the Italian restaurant (see the `sarduccis` shop + drawMontpelierSarduccis()), modeled on the dining-room photo:
 // a long sunny room with tall wooden-framed windows onto the green river bank, wild vines strung with twinkle lights along the
@@ -41186,6 +41362,280 @@ function drawSarduccisInterior(time) {
     const dx = 40 + ((i * 53 + time * 6) % 230), dy = 76 + ((i * 29 + time * 4 + 10 * Math.sin(time * 0.8 + i)) % 110);
     ctx.fillStyle = 'rgba(255,244,200,0.35)'; ctx.fillRect(dx, dy, 1.5, 1.5);
   }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- THREE PENNY TAPROOM INTERIOR (Montpelier, LEVEL 5)
+// The inside of the pub (see the `taproom` shop + drawMontpelierTaproom()): a cozy Vermont pub -- exposed red brick, dark beams
+// with string lights, a cast-iron wood stove with a copper kettle and a rack of split firewood, a mounted moose head, a dartboard,
+// a chalkboard tap list over a back bar of bottles and growlers, a green-panelled bar with brass taps, plaid settle benches,
+// round pub tables with candles, skis + a snowshoe on the wall and snow falling past the window.
+// Static art is painted once into a cached canvas by paintTaproomInterior(); drawTaproomInterior() blits it, then animates the
+// fire, kettle steam, string lights, neon, window snow and candle flames.
+// Tile map (14x10, TILE = 32): back-wall row 1 solid; firewood (1,2); wood stove (2,2); BARTENDER (11,2) behind the bar = row 3
+// cols 9-12; stools (9,4)(11,4); settle bench (1,4)(1,5); booth (12,6)(12,7); pub tables (3,5)(3,8)(10,7). Exit = (6,9).
+const TAP_TABLES = [[3, 5], [3, 8], [10, 7]];
+function tapSwagY(x) {
+  for (const [a, b] of [[34, 150], [150, 290], [290, 414]]) if (x >= a && x <= b) return 10 + 7 * Math.sin(Math.PI * (x - a) / (b - a));
+  return 10;
+}
+const TAP_BULBS = (() => { const b = []; for (let x = 36; x <= 412; x += 10) b.push([x, tapSwagY(x)]); return b; })();
+function paintTaproomInterior(c) {
+  const W = 14 * TILE, T = TILE, H = 10 * TILE;
+  // ---- floor first (the side walls + furniture go on top): warm wide planks
+  c.fillStyle = '#6b4527'; c.fillRect(0, 66, W, H - 66);
+  for (let y = 66, row = 0; y < H; y += 13, row++) {
+    c.fillStyle = 'rgba(0,0,0,0.30)'; c.fillRect(0, y, W, 1);
+    for (let x = (row % 2) ? 50 : 8; x < W; x += 90 + (shHash(4201, row) % 26)) { c.fillStyle = 'rgba(0,0,0,0.24)'; c.fillRect(x, y, 1, 13); }
+    c.fillStyle = (row % 3 === 0) ? 'rgba(255,200,140,0.07)' : (row % 3 === 1 ? 'rgba(30,12,2,0.07)' : 'rgba(255,170,100,0.03)'); c.fillRect(0, y + 1, W, 12);
+  }
+  // ---- back wall: exposed red brick
+  c.fillStyle = '#3b2a23'; c.fillRect(0, 0, W, 66);
+  for (let row = 0, y = 0; y < 66; y += 6, row++) {
+    for (let x = (row % 2) ? -7 : 0; x < W; x += 14) {
+      const r = shHash(4101 + row, x + 50);
+      c.fillStyle = ['#7d3b2c', '#6a3024', '#8a4533', '#5e2a20', '#73362a'][r % 5]; c.fillRect(x + 1, y + 1, 12, 5);
+      if ((r >>> 5) % 7 === 0) { c.fillStyle = 'rgba(255,200,160,0.10)'; c.fillRect(x + 1, y + 1, 12, 1); }
+    }
+  }
+  c.fillStyle = '#22150e'; c.fillRect(0, 46, W, 20);                                   // beadboard wainscot
+  for (let x = 0; x < W; x += 8) { c.fillStyle = 'rgba(255,200,140,0.06)'; c.fillRect(x, 48, 3, 18); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(x + 7, 48, 1, 18); }
+  c.fillStyle = '#4a3020'; c.fillRect(0, 44, W, 4); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(0, 44, W, 1);
+  c.fillStyle = '#2b1a10'; c.fillRect(0, 0, W, 8); c.fillStyle = 'rgba(255,255,255,0.10)'; c.fillRect(0, 8, W, 1);   // ceiling beam
+  for (let bx = 70; bx < W; bx += 110) { c.fillStyle = '#3a2416'; c.fillRect(bx, 0, 9, 8); }
+  const sh = c.createLinearGradient(0, 66, 0, 84); sh.addColorStop(0, 'rgba(0,0,0,0.38)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = sh; c.fillRect(32, 66, W - 64, 18);
+  // ---- side walls: dark board-and-batten
+  for (const px0 of [0, W - 32]) {
+    c.fillStyle = '#3a2416'; c.fillRect(px0, 0, 32, H);
+    for (let bx = 0; bx < 32; bx += 8) { c.fillStyle = 'rgba(255,210,150,0.07)'; c.fillRect(px0 + bx, 0, 3, H); c.fillStyle = 'rgba(0,0,0,0.30)'; c.fillRect(px0 + bx + 7, 0, 1, H); }
+    for (let i = 0; i < 30; i++) { const r = shHash(4301 + px0, i); c.fillStyle = (i % 2) ? 'rgba(255,200,140,0.09)' : 'rgba(20,8,0,0.2)'; c.fillRect(px0 + (r % 30), (r >>> 8) % 300, 1.5, 8 + ((r >>> 18) % 26)); }
+    c.fillStyle = 'rgba(0,0,0,0.32)'; c.fillRect(px0 === 0 ? 30 : px0, 0, 2, H);
+  }
+  // left wall window onto a snowy dusk street
+  c.fillStyle = '#1f120a'; c.fillRect(4, 86, 24, 84);
+  const sk = c.createLinearGradient(0, 88, 0, 168); sk.addColorStop(0, '#1f2c4a'); sk.addColorStop(1, '#6a7f9e');
+  c.fillStyle = sk; c.fillRect(6, 88, 20, 80);
+  c.fillStyle = '#d4deec'; c.fillRect(6, 152, 20, 16);
+  c.fillStyle = '#2a2a30'; c.fillRect(18, 118, 2, 36); c.fillStyle = 'rgba(255,200,110,0.35)'; c.beginPath(); c.arc(19, 117, 6, 0, Math.PI * 2); c.fill(); c.fillStyle = '#ffd88a'; c.beginPath(); c.arc(19, 117, 2, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#1f120a'; c.fillRect(14, 88, 3, 80); c.fillRect(6, 126, 20, 3);
+  c.fillStyle = '#5a3a20'; c.fillRect(3, 168, 26, 3);
+  // right wall: crossed skis + a snowshoe
+  c.lineCap = 'round';
+  c.strokeStyle = '#b8863a'; c.lineWidth = 3.2; c.beginPath(); c.moveTo(422, 88); c.lineTo(441, 198); c.stroke();
+  c.strokeStyle = '#2f5a7a'; c.beginPath(); c.moveTo(442, 88); c.lineTo(423, 198); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 1; c.beginPath(); c.moveTo(422, 88); c.lineTo(441, 198); c.moveTo(442, 88); c.lineTo(423, 198); c.stroke();
+  c.fillStyle = '#17120e'; c.fillRect(428, 140, 8, 5); c.fillRect(428, 150, 8, 4);
+  c.lineCap = 'butt';
+  c.strokeStyle = '#6a4624'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(432, 236, 7, 12, 0, 0, Math.PI * 2); c.stroke();
+  c.strokeStyle = 'rgba(214,196,160,0.8)'; c.lineWidth = 0.6;
+  for (let k = -9; k <= 9; k += 3) { c.beginPath(); c.moveTo(425, 236 + k); c.lineTo(439, 236 + k); c.stroke(); }
+  for (let k = -5; k <= 5; k += 3) { c.beginPath(); c.moveTo(432 + k, 225); c.lineTo(432 + k, 247); c.stroke(); }
+  c.fillStyle = '#6a4624'; c.fillRect(430, 247, 4, 8);
+  // ---- wood stove (2,2) + firewood rack (1,2), hearth pad
+  c.fillStyle = '#5f5b55'; c.fillRect(56, 97, 52, 11); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(56, 97, 52, 1);
+  for (let x = 66; x < 108; x += 14) { c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(x, 97, 1, 11); } c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(56, 103, 52, 1);
+  c.fillStyle = '#1b1b1d'; c.fillRect(76, 0, 9, 72); c.fillStyle = '#2e2e32'; c.fillRect(77, 0, 2, 72);
+  for (const by of [20, 46]) { c.fillStyle = '#3a3a40'; c.fillRect(75, by, 11, 3); }
+  c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(70, 94, 22, 4);
+  c.fillStyle = '#17171a'; c.fillRect(66, 74, 28, 21); c.fillStyle = '#2c2c31'; c.fillRect(64, 71, 32, 4); c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(64, 71, 32, 1);
+  c.fillStyle = '#17171a'; c.fillRect(68, 95, 3, 3); c.fillRect(89, 95, 3, 3);
+  c.fillStyle = '#3a3a42'; c.fillRect(70, 77, 20, 14); c.fillStyle = '#2a0e06'; c.fillRect(72, 79, 16, 10);
+  c.fillStyle = '#6a6a72'; c.fillRect(91, 82, 2, 4);
+  c.fillStyle = '#b8733a'; c.beginPath(); c.ellipse(87, 66, 6, 4.5, 0, 0, Math.PI * 2); c.fill();      // copper kettle
+  c.fillStyle = '#d99058'; c.fillRect(82, 63, 5, 2); c.fillStyle = '#6a3a1c'; c.fillRect(83, 59, 8, 2); c.fillRect(92, 64, 5, 2);
+  c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(33, 94, 30, 3);
+  c.fillStyle = '#2a1a10'; c.fillRect(34, 68, 3, 28); c.fillRect(60, 68, 3, 28); c.fillRect(34, 92, 29, 3);
+  for (const [lx, ly] of [[41, 90], [49, 90], [57, 90], [45, 83], [53, 83], [41, 76], [49, 76], [57, 76], [45, 70], [53, 70]]) {
+    c.fillStyle = '#8a6030'; c.beginPath(); c.arc(lx, ly, 4.3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#c9a46a'; c.beginPath(); c.arc(lx, ly, 2.8, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(90,50,20,0.7)'; c.lineWidth = 0.6; c.beginPath(); c.arc(lx, ly, 1.4, 0, Math.PI * 2); c.stroke();
+  }
+  // ---- dartboard + chalk scoreboard
+  const dcx = 108, dcy = 32;
+  c.fillStyle = '#17110c'; c.beginPath(); c.arc(dcx, dcy, 14, 0, Math.PI * 2); c.fill();
+  const sector = (r0, r1, a0, a1, col) => { c.fillStyle = col; c.beginPath(); c.arc(dcx, dcy, r1, a0, a1); c.arc(dcx, dcy, r0, a1, a0, true); c.closePath(); c.fill(); };
+  for (let i = 0; i < 20; i++) {
+    const a0 = i / 20 * Math.PI * 2, a1 = (i + 1) / 20 * Math.PI * 2, ev = i % 2 === 0;
+    sector(9, 10.5, a0, a1, ev ? '#c0392b' : '#2f8f5a'); sector(6.5, 9, a0, a1, ev ? '#1a1a1a' : '#e8dfc4');
+    sector(5, 6.5, a0, a1, ev ? '#c0392b' : '#2f8f5a'); sector(2.6, 5, a0, a1, ev ? '#1a1a1a' : '#e8dfc4');
+  }
+  c.fillStyle = '#2f8f5a'; c.beginPath(); c.arc(dcx, dcy, 2.6, 0, Math.PI * 2); c.fill(); c.fillStyle = '#c0392b'; c.beginPath(); c.arc(dcx, dcy, 1.2, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#d8d0b8'; c.lineWidth = 1; c.beginPath(); c.moveTo(dcx + 3, dcy - 5); c.lineTo(dcx + 8, dcy - 11); c.moveTo(dcx - 4, dcy + 2); c.lineTo(dcx - 9, dcy + 7); c.stroke();
+  c.fillStyle = '#3a2213'; c.fillRect(129, 18, 24, 28); c.fillStyle = '#1b2420'; c.fillRect(131, 20, 20, 24);
+  c.fillStyle = 'rgba(246,239,216,0.85)'; c.font = '700 5px monospace'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText('501', 141, 28);
+  c.fillRect(134, 31, 14, 0.8); c.fillRect(134, 36, 9, 0.8); c.fillRect(134, 40, 12, 0.8);
+  // neon sign mount (the tubes are animated live)
+  c.strokeStyle = '#2a2a2e'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(158, 8); c.lineTo(158, 14); c.moveTo(178, 8); c.lineTo(178, 14); c.stroke();
+  // ---- mounted moose head (center back wall)
+  const mx = 224;
+  c.fillStyle = '#3a2213'; c.beginPath(); c.ellipse(mx, 40, 15, 19, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.08)'; c.beginPath(); c.ellipse(mx - 3, 34, 8, 12, 0, 0, Math.PI * 2); c.fill();
+  for (const s2 of [-1, 1]) {
+    c.fillStyle = '#d4c19a'; c.beginPath();
+    c.moveTo(mx + s2 * 6, 26); c.lineTo(mx + s2 * 16, 19); c.lineTo(mx + s2 * 26, 13); c.lineTo(mx + s2 * 36, 15); c.lineTo(mx + s2 * 34, 22);
+    c.lineTo(mx + s2 * 37, 27); c.lineTo(mx + s2 * 31, 30); c.lineTo(mx + s2 * 34, 36); c.lineTo(mx + s2 * 26, 32); c.lineTo(mx + s2 * 21, 38); c.lineTo(mx + s2 * 19, 30); c.lineTo(mx + s2 * 10, 31); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(80,56,30,0.55)'; c.lineWidth = 0.8; c.stroke();
+    c.fillStyle = '#4a3020'; c.beginPath(); c.ellipse(mx + s2 * 11, 30, 3.2, 5, s2 * 0.6, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = '#4a3020'; c.beginPath(); c.ellipse(mx, 37, 8, 13, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3a2416'; c.beginPath(); c.ellipse(mx, 47, 6.5, 6, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#17100a'; c.fillRect(mx - 3.5, 47, 2, 2.5); c.fillRect(mx + 1.5, 47, 2, 2.5); c.fillRect(mx - 4.5, 31, 2, 2); c.fillRect(mx + 2.5, 31, 2, 2);
+  c.fillStyle = '#2a1a10'; c.beginPath(); c.moveTo(mx - 2, 52); c.lineTo(mx + 2, 52); c.lineTo(mx, 60); c.closePath(); c.fill();   // bell
+  // ---- back bar: chalkboard tap list + bottles and growlers
+  c.fillStyle = '#3a2213'; c.fillRect(284, 3, 128, 34); c.fillStyle = '#1b2420'; c.fillRect(286, 5, 124, 30);
+  c.textAlign = 'center'; c.fillStyle = '#f6efd8'; c.font = 'bold 6px Georgia, serif'; c.fillText('ON TAP', 348, 13);
+  c.fillStyle = 'rgba(246,239,216,0.45)'; c.fillRect(300, 15, 96, 0.8);
+  c.textAlign = 'left'; c.font = '600 4px monospace'; c.fillStyle = 'rgba(239,233,216,0.92)';
+  [['NORTH BRANCH PALE', 'SUGAR SHACK STOUT'], ['MAPLE PORTER', 'BARN CIDER'], ['MUD SEASON AMBER', 'STICK SEASON IPA']].forEach(([l, r], i) => { c.fillText(l, 291, 22 + i * 5.2); c.fillText(r, 351, 22 + i * 5.2); });
+  c.fillStyle = '#d9902a'; c.beginPath(); c.moveTo(402, 8); c.lineTo(405, 12); c.lineTo(402, 12); c.lineTo(399, 12); c.closePath(); c.fill();
+  c.fillStyle = '#120c09'; c.fillRect(262, 39, 152, 24);
+  const BOT = ['#2f6b3a', '#7a3d1e', '#c9a441', '#4a2a14', '#8a2431', '#e8e0cc', '#2c6fb0', '#3d2a14'];
+  for (const [sy, sd] of [[50, 71], [62, 73]]) {
+    for (let i = 0, bx = 266; bx < 408; i++, bx += 8) {
+      const r = shHash(sd, i), grow = (sy === 50 && i % 6 === 2), bh = grow ? 11 : 7 + (r % 5);
+      c.fillStyle = grow ? '#a8641e' : BOT[(r >>> 6) % BOT.length]; c.fillRect(bx, sy - bh, grow ? 6 : 4, bh); c.fillRect(bx + 1, sy - bh - 3, 2, 3);
+      c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(bx + 1, sy - bh + 1, 1, bh - 2);
+    }
+    c.fillStyle = '#5a3a1c'; c.fillRect(262, sy, 152, 2); c.fillStyle = 'rgba(255,255,255,0.15)'; c.fillRect(262, sy, 152, 1);
+  }
+  // ---- bar counter (row 3, cols 9-12): wood top, green panelling, brass rail, tap tower, pints
+  c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(290, 126, 128, 4);
+  c.fillStyle = '#21382b'; c.fillRect(290, 108, 128, 20);
+  for (let x = 294; x < 414; x += 20) { c.fillStyle = 'rgba(0,0,0,0.30)'; c.fillRect(x, 110, 1, 16); c.fillStyle = 'rgba(255,255,255,0.10)'; c.fillRect(x + 4, 112, 12, 12); c.fillStyle = '#21382b'; c.fillRect(x + 5.5, 113.5, 9, 9); }
+  c.fillStyle = '#7a4a28'; c.fillRect(288, 98, 132, 11); c.fillStyle = 'rgba(255,230,190,0.24)'; c.fillRect(288, 98, 132, 2); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(288, 107, 132, 2);
+  c.fillStyle = '#c9a24a'; c.fillRect(292, 123, 124, 2);
+  c.fillStyle = '#c9a24a'; c.fillRect(298, 88, 56, 6); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(298, 88, 56, 1.5); c.fillRect(300, 94, 52, 4);
+  ['#c0392b', '#2f8f5a', '#d9a441', '#2c6fb0', '#e8e0cc'].forEach((col, k) => { const hx = 303 + k * 10; c.fillStyle = '#9a9aa0'; c.fillRect(hx + 1, 82, 2, 6); c.fillStyle = col; c.fillRect(hx, 72, 4, 11); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(hx + 0.5, 73, 1, 8); });
+  for (const gx of [368, 380]) { c.fillStyle = '#d9902a'; c.fillRect(gx, 89, 6, 9); c.fillStyle = '#f4ecd2'; c.fillRect(gx, 87, 6, 3); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(gx + 1, 89, 1, 8); }
+  c.fillStyle = '#b8863a'; c.beginPath(); c.ellipse(402, 96, 9, 3.5, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#e0b45a'; for (let k = 0; k < 5; k++) c.fillRect(397 + k * 2.4, 93 + (k % 2), 1.6, 1.6);
+  // ---- three-pennies medallion in the floor
+  c.fillStyle = '#2a1a10'; c.beginPath(); c.ellipse(224, 152, 31, 13, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#85582f'; c.beginPath(); c.ellipse(224, 152, 28, 11, 0, 0, Math.PI * 2); c.fill();
+  for (const [cx2, cy2] of [[214, 154], [234, 154], [224, 147]]) {
+    c.fillStyle = '#7a3f1c'; c.beginPath(); c.ellipse(cx2, cy2 + 1, 7, 3.8, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#c9743a'; c.beginPath(); c.ellipse(cx2, cy2, 7, 3.8, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,220,170,0.5)'; c.fillRect(cx2 - 3.5, cy2 - 1.6, 4, 1);
+  }
+  // ---- stools at the bar
+  for (const [tx, ty] of [[9, 4], [11, 4]]) {
+    const cx2 = tx * T + 16, cy2 = ty * T + 14;
+    c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.ellipse(cx2, cy2 + 14, 11, 3.5, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#2a1608'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx2 - 7, cy2 + 5); c.lineTo(cx2 - 9, cy2 + 14); c.moveTo(cx2 + 7, cy2 + 5); c.lineTo(cx2 + 9, cy2 + 14); c.moveTo(cx2, cy2 + 5); c.lineTo(cx2, cy2 + 14); c.stroke();
+    c.fillStyle = '#2a1608'; c.fillRect(cx2 - 8, cy2 + 10, 16, 1.5);
+    c.fillStyle = '#5a1a1a'; c.beginPath(); c.ellipse(cx2, cy2 + 2, 11, 5.5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#7a2626'; c.beginPath(); c.ellipse(cx2, cy2, 11, 5.5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.ellipse(cx2 - 3, cy2 - 1.5, 4, 1.6, 0, 0, Math.PI * 2); c.fill();
+  }
+  // ---- plaid settle benches: left (1,4)(1,5) and right-wall booth (12,6)(12,7)
+  const plaid = (x, y, w, h, base, l1, l2) => {
+    c.fillStyle = base; c.fillRect(x, y, w, h);
+    for (let xx = x + 3; xx < x + w; xx += 6) { c.fillStyle = l1; c.fillRect(xx, y, 1.5, h); }
+    for (let yy = y + 3; yy < y + h; yy += 6) { c.fillStyle = l1; c.fillRect(x, yy, w, 1.5); }
+    for (let xx = x + 6; xx < x + w; xx += 12) { c.fillStyle = l2; c.fillRect(xx, y, 1, h); }
+    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x, y, w, 1.5);
+  };
+  c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(34, 190, 30, 4);
+  c.fillStyle = '#4a2a14'; c.fillRect(33, 128, 31, 63); c.fillStyle = '#5a3418'; c.fillRect(33, 129, 9, 61);
+  for (let yy = 133; yy < 188; yy += 8) { c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(35, yy, 5, 1); }
+  plaid(43, 134, 19, 52, '#2f5a3a', 'rgba(210,60,50,0.55)', 'rgba(240,235,215,0.35)');
+  c.fillStyle = '#5a3418'; c.fillRect(33, 128, 31, 4); c.fillRect(33, 187, 31, 4);
+  c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(386, 254, 30, 4);
+  c.fillStyle = '#4a2a14'; c.fillRect(384, 192, 32, 63); c.fillStyle = '#5a3418'; c.fillRect(407, 193, 9, 61);
+  for (let yy = 197; yy < 252; yy += 8) { c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(409, yy, 5, 1); }
+  plaid(386, 198, 19, 52, '#7a2a2a', 'rgba(30,20,20,0.55)', 'rgba(240,235,215,0.30)');
+  c.fillStyle = '#5a3418'; c.fillRect(384, 192, 32, 4); c.fillRect(384, 251, 32, 4);
+  // ---- round pub tables with stools, pints, peanut bowls
+  const stool = (cx2, cy2) => {
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(cx2, cy2 + 11, 9, 3, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#2a1608'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(cx2 - 5, cy2 + 4); c.lineTo(cx2 - 7, cy2 + 11); c.moveTo(cx2 + 5, cy2 + 4); c.lineTo(cx2 + 7, cy2 + 11); c.stroke();
+    c.fillStyle = '#5a3a1c'; c.beginPath(); c.ellipse(cx2, cy2 + 2, 9, 4.5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#7a5028'; c.beginPath(); c.ellipse(cx2, cy2, 9, 4.5, 0, 0, Math.PI * 2); c.fill();
+  };
+  for (const [tx, ty] of TAP_TABLES) {
+    const x = tx * T, y = ty * T;
+    stool(x + 16, y - 12);
+    if (ty < 8) stool(x + 16, y + 34);
+    c.fillStyle = 'rgba(0,0,0,0.30)'; c.beginPath(); c.ellipse(x + 16, y + 30, 15, 5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#17110c'; c.fillRect(x + 14, y + 18, 4, 11); c.fillRect(x + 8, y + 28, 16, 2.5);
+    c.fillStyle = '#3a2210'; c.beginPath(); c.ellipse(x + 16, y + 16, 15, 9.5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#6a4020'; c.beginPath(); c.ellipse(x + 16, y + 14, 15, 9.5, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(30,14,4,0.35)'; c.lineWidth = 0.8; c.beginPath(); c.ellipse(x + 16, y + 14, 10, 6, 0, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = 'rgba(255,230,190,0.18)'; c.beginPath(); c.ellipse(x + 11, y + 10, 6, 2, -0.2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#d9902a'; c.fillRect(x + 7, y + 9, 5, 8); c.fillStyle = '#f4ecd2'; c.fillRect(x + 7, y + 7.5, 5, 2.5);
+    c.fillStyle = '#7a3a1c'; c.fillRect(x + 21, y + 12, 5, 8); c.fillStyle = '#d8c8a0'; c.fillRect(x + 21, y + 10.5, 5, 2.5);
+    c.fillStyle = '#b8863a'; c.beginPath(); c.ellipse(x + 17, y + 18, 5, 2, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#d9c9a0'; c.fillRect(x + 15, y + 8, 3, 4);
+  }
+  // ---- door mat with three copper pennies
+  c.fillStyle = '#2a1c10'; c.fillRect(188, 273, 40, 14); c.fillStyle = '#5a4630'; c.fillRect(190, 275, 36, 10);
+  for (const cx2 of [199, 208, 217]) { c.fillStyle = '#c9743a'; c.beginPath(); c.ellipse(cx2, 280, 3.6, 2.4, 0, 0, Math.PI * 2); c.fill(); }
+  // ---- warm light pools + vignette
+  for (const [lx, ly, lr] of [[80, 110, 70], [224, 190, 110], [380, 170, 80]]) {
+    const lg = c.createRadialGradient(lx, ly, 4, lx, ly, lr); lg.addColorStop(0, 'rgba(255,190,100,0.12)'); lg.addColorStop(1, 'rgba(255,190,100,0)');
+    c.fillStyle = lg; c.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
+  }
+  const vg = c.createRadialGradient(W / 2, 170, 120, W / 2, 170, 290);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.38)');
+  c.fillStyle = vg; c.fillRect(0, 0, W, H);
+}
+
+let _taproomInteriorCache = null;
+function drawTaproomInterior(time) {
+  if (!_taproomInteriorCache) {
+    const cv = document.createElement('canvas');
+    cv.width = 14 * TILE; cv.height = 10 * TILE;
+    paintTaproomInterior(cv.getContext('2d'));
+    _taproomInteriorCache = cv;
+  }
+  ctx.drawImage(_taproomInteriorCache, 0, 0);
+  ctx.save();
+  // ---- stove fire (inside the glass) + glow on the hearth and wall
+  const fl = 0.75 + 0.25 * Math.sin(time * 9) * Math.sin(time * 3.7);
+  ctx.save(); ctx.beginPath(); ctx.rect(72, 79, 16, 10); ctx.clip();
+  for (let k = 0; k < 5; k++) {
+    const fx = 74 + k * 3, fh = 4 + 4 * (0.5 + 0.5 * Math.sin(time * 9 + k * 1.7));
+    ctx.fillStyle = '#ff8a22'; ctx.beginPath(); ctx.moveTo(fx - 2, 89); ctx.quadraticCurveTo(fx, 89 - fh * 1.2, fx + 2, 89); ctx.fill();
+    ctx.fillStyle = '#ffd25a'; ctx.beginPath(); ctx.moveTo(fx - 1, 89); ctx.quadraticCurveTo(fx, 89 - fh * 0.7, fx + 1, 89); ctx.fill();
+  }
+  ctx.restore();
+  const fg = ctx.createRadialGradient(80, 100, 4, 80, 100, 56); fg.addColorStop(0, 'rgba(255,140,50,' + (0.20 * fl).toFixed(3) + ')'); fg.addColorStop(1, 'rgba(255,140,50,0)');
+  ctx.fillStyle = fg; ctx.fillRect(24, 50, 112, 100);
+  // ---- kettle steam
+  for (let i = 0; i < 3; i++) {
+    const u = (time * 0.45 + i / 3) % 1, sx = 93 + Math.sin(time * 1.5 + i * 2) * 3 + u * 4, sy = 62 - u * 24;
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.30 * (1 - u)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(sx, sy, 1.6 + u * 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+  // ---- neon "PUB" with a pint glass
+  const nf = Math.max(0.35, 0.82 + 0.18 * Math.sin(time * 7) * Math.sin(time * 2.3) - (Math.sin(time * 0.9) > 0.985 ? 0.5 : 0));
+  ctx.strokeStyle = 'rgba(255,160,40,' + (0.28 * nf).toFixed(3) + ')'; ctx.lineWidth = 5; ctx.strokeRect(152, 14, 30, 22);
+  ctx.strokeStyle = 'rgba(255,196,80,' + nf.toFixed(2) + ')'; ctx.lineWidth = 1.4; ctx.strokeRect(152, 14, 30, 22);
+  ctx.fillStyle = 'rgba(255,200,90,' + nf.toFixed(2) + ')'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = '900 9px "Arial Black", Arial, sans-serif'; ctx.fillText('PUB', 167, 31);
+  ctx.fillRect(160, 18, 6, 6); ctx.fillRect(166, 19, 2, 4); ctx.fillStyle = 'rgba(255,245,210,' + nf.toFixed(2) + ')'; ctx.fillRect(160, 17, 6, 2);
+  const ng = ctx.createRadialGradient(167, 25, 4, 167, 25, 36); ng.addColorStop(0, 'rgba(255,170,60,' + (0.14 * nf).toFixed(3) + ')'); ng.addColorStop(1, 'rgba(255,170,60,0)');
+  ctx.fillStyle = ng; ctx.fillRect(130, 0, 74, 62);
+  // ---- snow drifting past the window
+  ctx.save(); ctx.beginPath(); ctx.rect(6, 88, 20, 80); ctx.clip();
+  for (let i = 0; i < 16; i++) {
+    const fx = 6 + ((i * 37) % 20) + 2 * Math.sin(time * 1.2 + i), fy = 88 + ((time * 16 + i * 23) % 80);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(fx, fy, 1.4, 1.4);
+  }
+  ctx.restore();
+  // ---- string lights along the beam
+  TAP_BULBS.forEach(([bx, by], i) => {
+    const tw = 0.55 + 0.45 * Math.sin(time * 2.1 + i * 1.7);
+    const gl = ctx.createRadialGradient(bx, by, 0.5, bx, by, 7);
+    gl.addColorStop(0, 'rgba(255,214,120,' + (0.55 * tw).toFixed(3) + ')'); gl.addColorStop(1, 'rgba(255,214,120,0)');
+    ctx.fillStyle = gl; ctx.fillRect(bx - 7, by - 7, 14, 14);
+    ctx.fillStyle = 'rgba(255,244,200,' + (0.55 + 0.45 * tw).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(bx, by, 1.5, 0, Math.PI * 2); ctx.fill();
+  });
+  // ---- candle flames on the pub tables
+  TAP_TABLES.forEach(([tx, ty], i) => {
+    const x = tx * TILE + 16.5, y = ty * TILE + 8, f = 0.7 + 0.3 * Math.sin(time * 9 + i * 2.3) * Math.sin(time * 3.7 + i);
+    const g = ctx.createRadialGradient(x, y, 0.5, x, y, 9); g.addColorStop(0, 'rgba(255,200,100,' + (0.45 * f).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,200,100,0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 9, y - 9, 18, 18);
+    ctx.fillStyle = 'rgba(255,230,150,' + f.toFixed(2) + ')'; ctx.beginPath(); ctx.ellipse(x, y, 1.1, 2.1 * f + 0.6, 0, 0, Math.PI * 2); ctx.fill();
+  });
   ctx.restore();
 }
 
