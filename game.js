@@ -1540,6 +1540,11 @@ const MINIGAME_ACTIONS = {
   // game: drop the sliding waffle, overhang gets chopped, perfects build a combo. Standard
   // createModeSelectMenu() shape (3D first, flat version only as the fallback). Reports as 'wafflestack'.
   wafflestack: () => enterMinigame(createWaffleStackModeSelect()),
+  // Ring the Moose -- a 3D swinging-ring "hook the antlers" pub game on the floor under the mounted moose head inside THREE PENNY
+  // TAPROOM in MONTPELIER (Level 5); see the `taproom` shop's `minigames` list + createRingMoose3DGame(). Real pendulum physics,
+  // drag-to-pull / let-go-to-swing (touch, mouse or keyboard), a draft that pushes the ring on the later rings. Standard
+  // createModeSelectMenu() shape (3D first, flat view only as the fallback). Fully offline (no assets, no network). Reports as 'ringmoose'.
+  ringmoose: () => enterMinigame(createRingMooseModeSelect()),
   staringcontest: () => enterMinigame(createStaringContestGame()),
   // Mic Drop -- an endless three-lane freestyle-cypher rhythm game tucked
   // into VT COMEDY CLUB next to the staring contest (see the `comedy`
@@ -2186,6 +2191,12 @@ const MINIGAME_ACTIONS = {
   // network calls) is inlined as SONG_MAKER_HTML and loaded through iframe.srcdoc. See openSongMakerApp()/
   // createSongMakerOverlay().
   songmaker: () => openSongMakerApp(),
+  // WAVEFORM LAB -- a wavetable synth designer (draw a waveform, blend it with 18 harmonics, morph it, play it on a keyboard strip,
+  // export WAV / wavetables) on the synth stand against the back wall of THREE PENNY TAPROOM in MONTPELIER (LEVEL 5), see the
+  // `taproom` shop's `minigames` list. `icon: 'waveformlab'` -- see drawMinigameWaveformLab(). Fully self-contained and offline:
+  // the whole page (markup, CSS, JS, WebAudio synthesis -- no samples, fonts, CDNs or network calls) is inlined as
+  // WAVEFORM_LAB_HTML and loaded through iframe.srcdoc. See openWaveformLabApp()/createWaveformLabOverlay().
+  waveformlab: () => openWaveformLabApp(),
   // SPECTROGRAM -- a live scrolling spectrogram (microphone or touch-played sine/triangle/saw/square/noise tones, pitch =
   // height, 60 Hz-12 kHz log scale) on the floor inside HUNGER MOUNTAIN CO-OP, the community food co-op in MONTPELIER
   // (LEVEL 5), see the `hungermountain` shop's `minigames` list. `icon: 'spectrogram'` -- see drawMinigameSpectrogram().
@@ -2322,6 +2333,8 @@ const MINIGAME_TROPHIES = [
     flavor: 'Lean into the gusts and don\'t look down.' },
   { id: 'mugslide', label: 'Mug Slide', unit: 'pts',
     flavor: 'Slide the copper mug down the bar and stop it on the brass -- before it hits the floor.' },
+  { id: 'ringmoose', label: 'Ring the Moose', unit: 'pts',
+    flavor: 'Swing the brass ring across the pub and catch it on a moose hook -- gently.' },
   { id: 'wafflestack', label: 'Waffle Stack', unit: 'pts',
     flavor: 'Drop each waffle dead-center -- the overhang gets chopped off.' },
 ];
@@ -9929,6 +9942,637 @@ function createMugSlide3DGame() {
   };
 }
 
+// ---------------------------------------------------------------- RING THE MOOSE
+// THREE PENNY TAPROOM (MONTPELIER, LEVEL 5) -- the old pub game of "ring on the hook", Vermont style. A brass ring hangs on a cord
+// from the rafters; the mounted moose head across the room wears five brass hooks. Drag to pull the ring back (left/right = aim,
+// down = pull harder), let go, and it swings across the room on a real pendulum -- slide it onto a hook as it arrives. Hook it too
+// fast and it clangs off; pull too little and it dies short. From ring 3 the front-door DRAFT pushes the ring sideways mid-swing.
+// Six rings per round. Dotted line = where the ring goes in still air (it gets shorter on the last two rings).
+//
+// Shape: createRingMooseModeSelect() -> createModeSelectMenu() -> 3D version, with a flat perspective fallback if Three.js/WebGL
+// fails. Both renderers share ONE sim (createRingMooseSim) + ONE rules/input core (createRingMooseCore). Reports as 'ringmoose'.
+// Everything is generated in code (no images, no audio files, no network), so it plays the same offline.
+const RINGMOOSE = {
+  AY: 3.3, D: 2.2, L: 3.0, G: 9.8,         // cord anchor height, anchor distance from the wall, cord length, gravity
+  WALL_Z: 0.05, TIP_Z: 0.30, APEX_Z: 0.22,  // plank plane, hook tip plane, where a perfect swing just stops
+  RINGS: 6, TOL: 0.11, VMAX: 1.7, SOFT: 0.8,
+  HOOK_X: [-1.2, -0.6, 0, 0.6, 1.2], HOOK_PTS: [5, 3, 2, 3, 5],
+  AIM_RANGE: 1.45, S0: 0.88, SSPAN: 0.22,
+  CAM: { x: 0, y: 1.7, z: 5.6, ly: 1.55, fov: 40 },
+};
+function ringMooseHookY(x) {
+  const C = RINGMOOSE;
+  return C.AY - Math.sqrt(C.L * C.L - ((C.D - C.TIP_Z) * (C.D - C.TIP_Z) + x * x));
+}
+// Where the held ring sits for a given aim (-1..1) and pull (0..1): the mirror image of where the swing will end.
+function ringMoosePull(aim, power) {
+  const C = RINGMOOSE, xt = aim * C.AIM_RANGE, s = C.S0 + C.SSPAN * power, rz = C.D - C.APEX_Z;
+  const r2 = s * s * (xt * xt + rz * rz);
+  return { x: -s * xt, y: C.AY - Math.sqrt(Math.max(0.04, C.L * C.L - r2)), z: C.D + s * rz };
+}
+function createRingMooseSim(noCatch) {
+  const C = RINGMOOSE;
+  const sim = { p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, wind: 0, t: 0, state: 'idle', events: [], hook: -1, speed: 0,
+    bounces: 0, approach: false, turnT: 0, reason: '', hot: false, crossed: false };
+  sim.launch = function (pos, wind) {
+    sim.p = { x: pos.x, y: pos.y, z: pos.z }; sim.v = { x: 0, y: 0, z: 0 };
+    sim.wind = wind || 0; sim.t = 0; sim.state = 'swing'; sim.hook = -1; sim.speed = 0;
+    sim.bounces = 0; sim.approach = false; sim.turnT = 0; sim.reason = ''; sim.events.length = 0; sim.hot = false; sim.crossed = false;
+  };
+  function sub(h) {
+    const p = sim.p, v = sim.v;
+    v.y -= C.G * h; v.x += sim.wind * h;
+    const pz = p.z;
+    p.x += v.x * h; p.y += v.y * h; p.z += v.z * h;
+    let dx = p.x, dy = p.y - C.AY, dz = p.z - C.D;
+    const k = C.L / (Math.hypot(dx, dy, dz) || 1);
+    dx *= k; dy *= k; dz *= k;
+    p.x = dx; p.y = C.AY + dy; p.z = C.D + dz;
+    const nx = dx / C.L, ny = dy / C.L, nz = dz / C.L, vn = v.x * nx + v.y * ny + v.z * nz;
+    v.x -= vn * nx; v.y -= vn * ny; v.z -= vn * nz;
+    if (noCatch) return;
+    if (pz > C.TIP_Z && p.z <= C.TIP_Z && v.z < 0) {
+      let hi = -1;
+      for (let i = 0; i < C.HOOK_X.length; i++) if (Math.abs(p.x - C.HOOK_X[i]) < C.TOL) hi = i;
+      const speed = Math.hypot(v.x, v.y, v.z);
+      sim.crossed = true;
+      if (hi >= 0 && speed <= C.VMAX && !sim.hot) { sim.state = 'hung'; sim.hook = hi; sim.speed = speed; sim.events.push({ type: 'hook', hook: hi, speed }); return; }
+      if (hi >= 0) { sim.events.push({ type: 'hot', hook: hi }); p.z = C.TIP_Z + 0.01; v.z = Math.abs(v.z) * 0.3; sim.bounces++; sim.hot = true; }
+    }
+    if (p.z <= C.WALL_Z) {
+      p.z = C.WALL_Z;
+      if (v.z < 0) { v.z = -v.z * 0.3; sim.bounces++; sim.events.push({ type: 'clunk' }); }
+    }
+  }
+  sim.step = function (dt) {
+    if (sim.state !== 'swing') return;
+    dt = Math.min(dt, 0.05);
+    const n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n;
+    for (let i = 0; i < n && sim.state === 'swing'; i++) sub(h);
+    sim.t += dt;
+    if (sim.state !== 'swing') return;
+    if (sim.v.z < -0.05) sim.approach = true;
+    if (sim.approach && sim.v.z > 0.05 && !sim.turnT) sim.turnT = sim.t;
+    if ((sim.turnT && sim.t - sim.turnT > 0.45) || sim.t > 8) {
+      sim.state = 'miss';
+      sim.reason = sim.hot ? 'hot' : sim.bounces ? 'clunk' : sim.crossed ? 'missed' : 'short';
+    }
+  };
+  return sim;
+}
+// Still-air path of a swing, as sample points, for the dotted guide.
+function ringMoosePreview(pos, maxT) {
+  const s = createRingMooseSim(true);
+  s.launch(pos, 0);
+  const pts = [];
+  let next = 0, seenApproach = false;
+  for (let t = 0; t < (maxT || 2.8); t += 0.006) {
+    s.step(0.006);
+    if (s.p.z <= RINGMOOSE.TIP_Z - 0.005 || s.p.z <= RINGMOOSE.WALL_Z) { pts.push({ x: s.p.x, y: s.p.y, z: s.p.z }); break; }
+    if (s.v.z < -0.05) seenApproach = true;
+    if (seenApproach && s.v.z > 0.02) { pts.push({ x: s.p.x, y: s.p.y, z: s.p.z }); break; }
+    if (t >= next) { pts.push({ x: s.p.x, y: s.p.y, z: s.p.z }); next += 0.07; }
+  }
+  return pts;
+}
+function ringMooseWindFor(ringIdx) {
+  if (ringIdx < 2) return 0;
+  const mag = ringIdx < 4 ? 0.45 + Math.random() * 0.25 : 0.8 + Math.random() * 0.4;
+  return (Math.random() < 0.5 ? -1 : 1) * mag;
+}
+
+// ---- rules + input: shared by the 3D and the classic renderer -------------------
+// Input: DRAG anywhere (mouse or touch) -- left/right aims, pulling down pulls the ring back harder -- and LET GO to swing.
+// Keyboard: arrows/WASD aim + pull, E/Space/Enter swings. X walks away. A bare tap (no drag) never throws by accident.
+function createRingMooseCore() {
+  const C = RINGMOOSE;
+  const sim = createRingMooseSim();
+  const core = {
+    sim, phase: 'aim',            // 'aim' | 'swing' | 'result' | 'done'
+    ring: 0, score: 0, aim: 0, power: 0.5, wind: 0, windShown: 0,
+    pull: ringMoosePull(0, 0.5), preview: [], hung: [],   // hung: [{ hook, soft }]
+    msg: null, t: 0, isNewBest: false, launched: false, lastResult: null, dragging: false, hint: 0,
+  };
+  let resultT = 0, bestRecorded = false, dirty = true, dragStart = null;
+  function newRing() {
+    core.phase = 'aim'; core.wind = ringMooseWindFor(core.ring); core.windShown = core.wind; dirty = true;
+  }
+  newRing();
+  function release() {
+    if (core.phase !== 'aim') return;
+    sim.launch(core.pull, core.wind);
+    core.phase = 'swing'; core.launched = true; core.dragging = false; dragStart = null;
+  }
+  // ---- pointer (window-level so a drag can leave the canvas); positions are in view (960x600) space
+  function toView(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
+  }
+  function onMove(e) {
+    if (!dragStart) return;
+    const p = toView(e);
+    const dx = p.x - dragStart.x, dy = p.y - dragStart.y;
+    if (Math.abs(dx) + Math.abs(dy) > 10) dragStart.moved = true;
+    core.aim = Math.max(-1, Math.min(1, dragStart.aim + dx / (VIEW_W * 0.30)));
+    core.power = Math.max(0, Math.min(1, dragStart.power + dy / (VIEW_H * 0.42)));
+    dirty = true;
+  }
+  function onUp() {
+    if (!dragStart) return;
+    const moved = dragStart.moved;
+    dragStart = null; core.dragging = false;
+    if (core.phase === 'aim') { if (moved) release(); else core.hint = 2.5; }
+  }
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+  core.detach = function () {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+  };
+  core.pointerDown = function (vx, vy) {
+    if (core.phase === 'done') { if (core.t > 0.8) core.wantLeave = true; return; }
+    if (core.phase !== 'aim') return;
+    core.dragging = true;
+    dragStart = { x: vx, y: vy, aim: core.aim, power: core.power, moved: false };
+  };
+
+  core.update = function (dt) {
+    dt = Math.min(dt, 0.05);
+    core.t += dt;
+    core.launched = false;
+    if (core.hint > 0) core.hint -= dt;
+    if (core.msg) { core.msg.t -= dt; if (core.msg.t <= 0) core.msg = null; }
+
+    if (core.phase === 'aim') {
+      let da = 0, dp = 0;
+      if (keys['arrowleft'] || keys['a']) da -= 1;
+      if (keys['arrowright'] || keys['d']) da += 1;
+      if (keys['arrowdown'] || keys['s']) dp += 1;
+      if (keys['arrowup'] || keys['w']) dp -= 1;
+      if (da || dp) {
+        core.aim = Math.max(-1, Math.min(1, core.aim + da * 0.7 * dt));
+        core.power = Math.max(0, Math.min(1, core.power + dp * 0.45 * dt));
+        dirty = true;
+      }
+      if (dirty) {
+        core.pull = ringMoosePull(core.aim, core.power);
+        core.preview = ringMoosePreview(core.pull, core.ring >= 4 ? 1.1 : 2.8);   // last two rings: only the first half of the path
+        dirty = false;
+      }
+      if (interactPressed) release();
+    } else if (core.phase === 'swing') {
+      sim.step(dt);
+      if (sim.state === 'hung') {
+        const pts = C.HOOK_PTS[sim.hook], soft = sim.speed < C.SOFT;
+        const total = pts + (soft ? 1 : 0);
+        core.score += total;
+        core.hung.push({ hook: sim.hook, soft });
+        core.lastResult = { kind: 'hook', hook: sim.hook, pts: total, soft };
+        core.msg = { text: `ON THE HOOK!  +${pts}` + (soft ? '  SOFT HANG +1' : ''), color: '#ffd36a', t: 1.8 };
+        core.phase = 'result'; resultT = 0;
+      } else if (sim.state === 'miss') {
+        const r = sim.reason;
+        core.lastResult = { kind: r, pts: 0 };
+        core.msg = { text: r === 'hot' ? 'TOO HOT -- CLANGED OFF THE HOOK' : r === 'clunk' ? 'CLUNK! HIT THE PLANK' : r === 'missed' ? 'SLIPPED PAST THE HOOKS' : 'FELL SHORT', color: '#e0603a', t: 1.8 };
+        core.phase = 'result'; resultT = 0;
+      }
+    } else if (core.phase === 'result') {
+      resultT += dt;
+      if (resultT > 1.7) {
+        core.ring++;
+        if (core.ring >= C.RINGS) core.phase = 'done'; else newRing();
+        core.t = 0;
+      }
+    } else if (core.phase === 'done') {
+      if (!bestRecorded) { core.isNewBest = recordMinigameScore('ringmoose', core.score); bestRecorded = true; core.t = 0; }
+      if (interactPressed && core.t > 0.6) core.wantLeave = true;
+    }
+  };
+  core.quip = function () {
+    const s = core.score;
+    if (s >= 28) return 'Bartender: "Moose approves. Ring is on the house. So is the next round."';
+    if (s >= 18) return 'Bartender: "Now THAT is how you hook a moose. Nicely done."';
+    if (s >= 9) return 'Bartender: "Not bad. The moose has seen worse. Mostly from the dartboard side."';
+    return 'Bartender: "The moose is unimpressed. The moose is always unimpressed. Go again."';
+  };
+  core.windArrows = function () {
+    const w = Math.abs(core.windShown);
+    if (w < 0.05) return '';
+    const n = w < 0.8 ? 1 : w < 1.0 ? 2 : 3;
+    return (core.windShown > 0 ? '>' : '<').repeat(n);
+  };
+  return core;
+}
+
+// ---- HUD, drawn over either renderer (all coordinates in 960x600 view space) ----------------
+function ringMooseDrawHud(core, label, project) {
+  const C = RINGMOOSE;
+  ctx.save();
+  ctx.fillStyle = 'rgba(12,8,6,0.62)'; ctx.fillRect(0, 0, VIEW_W, 46);
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left'; ctx.fillStyle = '#e0b040'; ctx.font = 'bold 20px monospace';
+  ctx.fillText(label, 16, 30);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#f4ecd8'; ctx.font = 'bold 20px monospace';
+  ctx.fillText(`RING ${Math.min(core.ring + 1, C.RINGS)}/${C.RINGS}`, VIEW_W / 2, 30);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#ffd36a';
+  ctx.fillText(`SCORE ${core.score}`, VIEW_W - 16, 30);
+
+  const wa = core.windArrows();
+  if (core.phase !== 'done') {
+    ctx.textAlign = 'center'; ctx.font = 'bold 17px monospace';
+    ctx.fillStyle = wa ? '#9fd8ff' : '#7a7080';
+    ctx.fillText(wa ? `DRAFT ${wa}  (ring drifts ${core.windShown > 0 ? 'RIGHT' : 'LEFT'})` : 'STILL AIR', VIEW_W / 2, 72);
+  }
+  // hook score tags under the plaques
+  if (project && core.phase !== 'done') {
+    ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+    for (let i = 0; i < C.HOOK_X.length; i++) {
+      const s = project(C.HOOK_X[i], ringMooseHookY(C.HOOK_X[i]) - 0.34, 0.05);
+      if (!s) continue;
+      ctx.fillStyle = 'rgba(12,8,6,0.55)'; ctx.fillRect(s.x - 16, s.y - 15, 32, 21);
+      ctx.fillStyle = C.HOOK_PTS[i] >= 5 ? '#ffd36a' : '#f4ecd8';
+      ctx.fillText('+' + C.HOOK_PTS[i], s.x, s.y);
+    }
+  }
+  if (core.phase === 'aim') {
+    // gauges
+    const gx = VIEW_W / 2 - 150, gy = VIEW_H - 74;
+    ctx.fillStyle = 'rgba(12,8,6,0.66)'; ctx.fillRect(gx - 14, gy - 22, 328, 84);
+    ctx.textAlign = 'left'; ctx.font = 'bold 14px monospace'; ctx.fillStyle = '#bda98a';
+    ctx.fillText('AIM', gx, gy - 4);
+    ctx.fillStyle = '#2a1e16'; ctx.fillRect(gx + 52, gy - 16, 240, 12);
+    ctx.fillStyle = '#6a5438'; ctx.fillRect(gx + 52 + 119, gy - 18, 2, 16);
+    ctx.fillStyle = '#ffd36a'; ctx.fillRect(gx + 52 + 120 + core.aim * 116 - 5, gy - 19, 10, 18);
+    ctx.fillStyle = '#bda98a'; ctx.fillText('PULL', gx, gy + 22);
+    ctx.fillStyle = '#2a1e16'; ctx.fillRect(gx + 52, gy + 10, 240, 12);
+    ctx.fillStyle = '#c4702e'; ctx.fillRect(gx + 52, gy + 10, 240 * core.power, 12);
+    ctx.textAlign = 'center'; ctx.font = '14px monospace'; ctx.fillStyle = core.hint > 0 ? '#ffd36a' : '#a89880';
+    ctx.fillText(core.hint > 0 ? 'DRAG to pull the ring back, then LET GO' : 'drag: aim + pull   |   arrows + E to swing   |   X: leave', VIEW_W / 2, gy + 52);
+  }
+  if (core.msg) {
+    const a = Math.min(1, core.msg.t / 0.4);
+    ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.font = 'bold 28px monospace';
+    ctx.fillStyle = 'rgba(12,8,6,0.7)'; const tw = ctx.measureText(core.msg.text).width;
+    ctx.fillRect(VIEW_W / 2 - tw / 2 - 16, 214, tw + 32, 46);
+    ctx.fillStyle = core.msg.color; ctx.fillText(core.msg.text, VIEW_W / 2, 247);
+    ctx.globalAlpha = 1;
+  }
+  if (core.phase === 'done') {
+    ctx.fillStyle = 'rgba(8,6,12,0.78)'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e0b040'; ctx.font = 'bold 30px monospace'; ctx.fillText('RING THE MOOSE', VIEW_W / 2, 150);
+    ctx.fillStyle = '#f4ecd8'; ctx.font = 'bold 56px monospace'; ctx.fillText(`${core.score} PTS`, VIEW_W / 2, 240);
+    ctx.font = '18px monospace'; ctx.fillStyle = '#bda98a';
+    const best = personalBests['ringmoose'];
+    ctx.fillText(`${core.hung.length} of ${C.RINGS} rings on the antlers   |   best ${best === undefined ? '--' : best}`, VIEW_W / 2, 282);
+    if (core.isNewBest) { ctx.fillStyle = '#ffd36a'; ctx.font = 'bold 24px monospace'; ctx.fillText('NEW BEST!', VIEW_W / 2, 326); }
+    ctx.fillStyle = '#d8c8a8'; ctx.font = '17px monospace'; ctx.fillText(core.quip(), VIEW_W / 2, 380);
+    ctx.fillStyle = '#8a7e70'; ctx.font = '16px monospace'; ctx.fillText('E / tap to leave', VIEW_W / 2, 440);
+  }
+  ctx.restore();
+}
+
+// ---- Ring the Moose 3D ------------------------------------------------------------------------
+// World space: x across the room, y up (floor = -0.45), z toward the player; the plank wall with the moose is the plane z = 0.
+// Renders to the cached offscreen WebGL canvas that's blitted into the main canvas (see getMinigame3DRenderer()); HUD drawn over it.
+function createRingMoose3DGame() {
+  const T = window.THREE;
+  const { renderer, canvas: rm3DCanvas } = getMinigame3DRenderer('ringmoose');
+  const C = RINGMOOSE;
+  const core = createRingMooseCore();
+  const sim = core.sim;
+
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x120a07);
+  scene.fog = new T.Fog(0x120a07, 8, 18);
+  const camera = new T.PerspectiveCamera(C.CAM.fov, VIEW_W / VIEW_H, 0.05, 40);
+  camera.position.set(C.CAM.x, C.CAM.y, C.CAM.z);
+  camera.lookAt(0, C.CAM.ly, 0);
+
+  const mat = (color, rough, metal, extra) => new T.MeshStandardMaterial(Object.assign({ color, roughness: rough, metalness: metal || 0 }, extra || {}));
+  function add(geo, material, x, y, z) { const m = new T.Mesh(geo, material); m.position.set(x, y, z); scene.add(m); return m; }
+  function tex(w, h, paint) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    paint(cv.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(cv);
+    if (T.sRGBEncoding !== undefined) t.encoding = T.sRGBEncoding;
+    return t;
+  }
+
+  // ---- the room: brick back wall, wainscot, plank floor, side walls, rafter ----
+  const brickTex = tex(512, 256, (g, w, h) => {
+    g.fillStyle = '#3b2a23'; g.fillRect(0, 0, w, h);
+    for (let row = 0, y = 0; y < h; y += 16, row++) {
+      for (let x = (row % 2) ? -32 : 0; x < w; x += 64) {
+        const r = ((x + 99) * 7 + row * 131) % 5;
+        g.fillStyle = ['#7d3b2c', '#6a3024', '#8a4533', '#5e2a20', '#73362a'][r];
+        g.fillRect(x + 2, y + 2, 60, 12);
+      }
+    }
+  });
+  brickTex.wrapS = brickTex.wrapT = T.RepeatWrapping; brickTex.repeat.set(3, 2.2);
+  add(new T.PlaneGeometry(10, 5.2), new T.MeshStandardMaterial({ map: brickTex, roughness: 1 }), 0, 1.7, 0);
+  add(new T.BoxGeometry(10, 0.9, 0.08), mat(0x22150e, 0.9), 0, 0.0, 0.05);                 // wainscot
+  add(new T.BoxGeometry(10, 0.07, 0.12), mat(0x4a3020, 0.7), 0, 0.47, 0.07);
+  const floorTex = tex(256, 256, (g, w, h) => {
+    g.fillStyle = '#6b4527'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 32) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, y, w, 2); g.fillStyle = (y / 32) % 2 ? 'rgba(255,200,140,0.08)' : 'rgba(30,12,2,0.10)'; g.fillRect(0, y + 2, w, 30); g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(((y * 7) % 200) + 20, y, 2, 32); }
+  });
+  floorTex.wrapS = floorTex.wrapT = T.RepeatWrapping; floorTex.repeat.set(4, 6);
+  const floor = add(new T.PlaneGeometry(12, 14), new T.MeshStandardMaterial({ map: floorTex, roughness: 0.85 }), 0, -0.45, 3);
+  floor.rotation.x = -Math.PI / 2;
+  add(new T.BoxGeometry(0.12, 6, 14), mat(0x3a2416, 1), -4.6, 1.5, 3);
+  add(new T.BoxGeometry(0.12, 6, 14), mat(0x3a2416, 1), 4.6, 1.5, 3);
+  const ceil = add(new T.PlaneGeometry(12, 14), mat(0x24160e, 1), 0, 3.75, 3);
+  ceil.rotation.x = Math.PI / 2;
+  add(new T.BoxGeometry(10, 0.22, 0.3), mat(0x2b1a10, 0.8), 0, 3.62, 0.12);                  // wall-top beam
+  add(new T.BoxGeometry(0.28, 0.22, 9), mat(0x2b1a10, 0.8), 0, 3.62, C.D);                    // the rafter the cord hangs from
+  // string lights along the beam
+  const bulbs = [];
+  for (let i = 0; i <= 16; i++) {
+    const x = -3.6 + i * 0.45;
+    const b = add(new T.SphereGeometry(0.04, 8, 8), new T.MeshBasicMaterial({ color: 0xffe6a0 }), x, 3.38 - Math.sin(i / 16 * Math.PI * 3) * 0.06, 0.25);
+    bulbs.push(b);
+  }
+
+  // ---- moose head on the wall ----
+  const moose = new T.Group(); moose.position.set(0, 2.35, 0.1); scene.add(moose);
+  const fur = mat(0x4a3020, 0.95), furD = mat(0x3a2213, 0.95), bone = mat(0xd4c19a, 0.7);
+  function part(geo, m, x, y, z, rx, ry, rz) { const p = new T.Mesh(geo, m); p.position.set(x, y, z); p.rotation.set(rx || 0, ry || 0, rz || 0); moose.add(p); return p; }
+  part(new T.CylinderGeometry(0.34, 0.34, 0.1, 24), mat(0x5a3a20, 0.8), 0, 0, 0.0, Math.PI / 2, 0, 0);                    // shield
+  const head = new T.Group(); moose.add(head);
+  function hpart(geo, m, x, y, z, sx, sy, sz) { const p = new T.Mesh(geo, m); p.position.set(x, y, z); p.scale.set(sx || 1, sy || 1, sz || 1); head.add(p); return p; }
+  hpart(new T.SphereGeometry(0.2, 16, 14), furD, 0, 0.04, 0.2, 0.9, 1.15, 1.25);                                         // skull
+  hpart(new T.SphereGeometry(0.13, 14, 12), fur, 0, -0.14, 0.42, 0.9, 1.2, 1.5);                                         // long nose
+  hpart(new T.SphereGeometry(0.06, 10, 10), mat(0x1a1210, 0.6), 0, -0.2, 0.62, 1.2, 0.8, 0.8);                           // nostrils / muzzle
+  hpart(new T.SphereGeometry(0.1, 10, 10), fur, 0, -0.34, 0.3, 0.7, 1.5, 0.7);                                           // bell
+  for (const s of [-1, 1]) {
+    hpart(new T.SphereGeometry(0.05, 10, 10), mat(0x0e0a08, 0.3, 0.2), s * 0.12, 0.08, 0.38, 1, 1, 1);                    // eyes
+    hpart(new T.SphereGeometry(0.075, 10, 10), fur, s * 0.26, 0.2, 0.18, 0.5, 1.4, 0.9).rotation.z = -s * 0.7;            // ears
+    // antler: a palm with tines (flat boxes)
+    const palm = new T.Mesh(new T.BoxGeometry(0.7, 0.34, 0.04), bone); palm.position.set(s * 0.52, 0.34, 0.14); palm.rotation.z = s * 0.25; head.add(palm);
+    for (let k = 0; k < 4; k++) {
+      const tine = new T.Mesh(new T.CylinderGeometry(0.012, 0.03, 0.3 + (k % 2) * 0.08, 6), bone);
+      tine.position.set(s * (0.3 + k * 0.17), 0.58 + (k % 2) * 0.03, 0.14); tine.rotation.z = -s * (0.15 + k * 0.1); head.add(tine);
+    }
+    const beam = new T.Mesh(new T.CylinderGeometry(0.035, 0.05, 0.5, 8), bone); beam.position.set(s * 0.2, 0.28, 0.16); beam.rotation.z = -s * 1.1; head.add(beam);
+  }
+  head.rotation.x = 0.1;
+
+  // ---- hooks on round plaques ----
+  const brass = mat(0xc8963c, 0.3, 0.75, { emissive: 0x2a1a06 });
+  const wood = mat(0x5a3a20, 0.8);
+  for (let i = 0; i < C.HOOK_X.length; i++) {
+    const hx = C.HOOK_X[i], sy = ringMooseHookY(hx) + 0.09;
+    const plq = add(new T.CylinderGeometry(0.2, 0.2, 0.05, 28), wood, hx, sy, 0.07); plq.rotation.x = Math.PI / 2;
+    const num = tex(128, 128, (g, w, h) => {
+      g.fillStyle = 'rgba(0,0,0,0)'; g.clearRect(0, 0, w, h);
+      g.fillStyle = C.HOOK_PTS[i] >= 5 ? '#ffd36a' : '#f4e6c8'; g.font = 'bold 54px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(C.HOOK_PTS[i]), w / 2, h / 2 + 4);
+    });
+    const lab = add(new T.PlaneGeometry(0.2, 0.2), new T.MeshBasicMaterial({ map: num, transparent: true }), hx, sy - 0.02, 0.1);
+    const shaft = add(new T.CylinderGeometry(0.016, 0.02, 0.26, 10), brass, hx, sy + 0.1, 0.19); shaft.rotation.x = Math.PI / 2;
+    add(new T.SphereGeometry(0.032, 10, 10), brass, hx, sy + 0.1, 0.32);
+    const up = add(new T.CylinderGeometry(0.014, 0.014, 0.07, 8), brass, hx, sy + 0.135, 0.31);
+  }
+
+  // ---- lights ----
+  scene.add(new T.AmbientLight(0x6a4a34, 0.75));
+  const key = new T.SpotLight(0xffd9a0, 1.1, 16, 0.75, 0.6);
+  key.position.set(0, 3.4, 3.8); key.target.position.set(0, 1.5, 0); scene.add(key); scene.add(key.target);
+  const warm = new T.PointLight(0xffb060, 0.5, 8); warm.position.set(0, 1.4, 1.5); scene.add(warm);
+
+  // ---- ring, cord, anchor ----
+  const ringMat = mat(0xe0b040, 0.28, 0.85, { emissive: 0x3a2808 });
+  function buildRing() {
+    const g = new T.Group();
+    const torus = new T.Mesh(new T.TorusGeometry(0.11, 0.02, 10, 30), ringMat); g.add(torus);
+    const eye = new T.Mesh(new T.TorusGeometry(0.018, 0.007, 6, 10), ringMat); eye.position.set(0, 0.13, 0); g.add(eye);
+    scene.add(g);
+    return g;
+  }
+  const ring = buildRing();
+  const cord = new T.Mesh(new T.CylinderGeometry(0.0065, 0.0065, 1, 6), mat(0xd8c8a0, 0.9)); scene.add(cord);
+  const anchor = add(new T.TorusGeometry(0.05, 0.012, 6, 14), brass, 0, C.AY + 0.02, C.D);
+  anchor.rotation.y = Math.PI / 2;
+  add(new T.CylinderGeometry(0.012, 0.012, 0.3, 6), brass, 0, 3.5, C.D);
+  const ghost = new T.Mesh(new T.TorusGeometry(0.11, 0.012, 8, 26), new T.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.4 })); scene.add(ghost);
+  const dotMat = new T.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.8 });
+  const dots = [];
+  for (let i = 0; i < 40; i++) { const d = new T.Mesh(new T.SphereGeometry(0.018, 6, 6), dotMat); d.visible = false; scene.add(d); dots.push(d); }
+  const hungMeshes = [];
+
+  let bursts = [], shake = 0, t = 0, nod = 0, lastDir = new T.Vector3(0, 0, -1), hungShown = 0, ringDone = false;
+  function spawnBurst(x, y, z, color, n, speed) {
+    for (let i = 0; i < n; i++) {
+      const mesh = new T.Mesh(new T.SphereGeometry(0.014, 6, 6), new T.MeshBasicMaterial({ color, transparent: true, opacity: 1 }));
+      mesh.position.set(x, y, z); scene.add(mesh);
+      const a = Math.random() * Math.PI * 2;
+      bursts.push({ mesh, vx: Math.cos(a) * speed * (0.4 + Math.random()), vy: 0.5 + Math.random() * 0.9, vz: Math.abs(Math.sin(a)) * speed * (0.4 + Math.random()), life: 0 });
+    }
+  }
+  function cleanup() {
+    core.detach();
+    bursts.forEach((b) => { scene.remove(b.mesh); });
+    bursts = [];
+    scene.traverse((obj) => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        const ms = Array.isArray(obj.material) ? obj.material : [obj.material];
+        ms.forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+      }
+    });
+    scene.clear();
+  }
+  function leave() { cleanup(); exitMinigame(); }
+  const _v = new T.Vector3(), _q = new T.Quaternion(), _up = new T.Vector3(0, 1, 0), _z = new T.Vector3(0, 0, 1);
+  function project(x, y, z) {
+    _v.set(x, y, z).project(camera);
+    if (_v.z > 1) return null;
+    return { x: (_v.x * 0.5 + 0.5) * VIEW_W, y: (-_v.y * 0.5 + 0.5) * VIEW_H };
+  }
+  function placeRing(g, p, dirx, dirz) {
+    g.position.set(p.x, p.y, p.z);
+    _q.setFromUnitVectors(_z, lastDir.set(dirx, 0, dirz).normalize());
+    g.quaternion.copy(_q);
+  }
+  function setCord(from, to) {
+    cord.position.set((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+    _v.set(to.x - from.x, to.y - from.y, to.z - from.z);
+    const len = _v.length() || 1;
+    cord.scale.set(1, len, 1);
+    cord.quaternion.setFromUnitVectors(_up, _v.normalize());
+  }
+
+  return {
+    update(dt) {
+      dt = Math.min(dt, 0.05);
+      t += dt;
+      if (buyPressed) { leave(); return; }
+      if (core.wantLeave) { leave(); return; }
+      const wasPhase = core.phase;
+      core.update(dt);
+
+      // events -> particles / moose reactions
+      for (const e of sim.events.splice(0)) {
+        if (e.type === 'hook') {
+          const hx = C.HOOK_X[e.hook], sy = ringMooseHookY(hx) + 0.09;
+          spawnBurst(hx, sy, 0.3, 0xffd36a, 16, 1.0); nod = 1; shake = 0.012;
+          const hr = buildRing(); hr.position.set(hx, sy - 0.0, 0.17);
+          hr.quaternion.setFromAxisAngle(_up, Math.PI / 2);                                // hangs with its plane along the shaft
+          hungMeshes.push(hr);
+        } else if (e.type === 'clunk') { spawnBurst(sim.p.x, sim.p.y, 0.1, 0xc8963c, 6, 0.6); shake = 0.02; }
+        else if (e.type === 'hot') { spawnBurst(sim.p.x, sim.p.y, 0.3, 0xff8a50, 8, 0.8); shake = 0.02; }
+      }
+
+      // the ring + cord
+      let pos, dx = 0, dz = -1;
+      if (core.phase === 'aim') {
+        pos = core.pull; dx = -core.pull.x * 0.25; dz = -1;
+      } else if (core.phase === 'swing') {
+        pos = sim.p;
+        const sp = Math.hypot(sim.v.x, sim.v.z);
+        if (sp > 0.3) { dx = sim.v.x; dz = sim.v.z; if (dz > -0.2 && sim.v.z > 0) { dz = sim.v.z; } } else { dx = lastDir.x; dz = lastDir.z; }
+      } else {
+        // result: a hooked ring hangs on its hook; a missed one keeps swinging on its own
+        if (sim.state === 'hung') {
+          const hx = C.HOOK_X[sim.hook], sy = ringMooseHookY(hx) + 0.09;
+          pos = { x: hx, y: sy - 0.0, z: 0.17 };
+        } else { const st = sim.state; sim.state = 'swing'; sim.step(dt); sim.state = st; sim.events.length = 0; pos = sim.p; }
+        dx = lastDir.x; dz = lastDir.z;
+      }
+      const hung = core.phase === 'result' && sim.state === 'hung';
+      ring.visible = !hung && core.phase !== 'done';
+      cord.visible = core.phase !== 'done';
+      if (hung) { ring.visible = false; setCord({ x: 0, y: C.AY, z: C.D }, { x: pos.x, y: pos.y + 0.11, z: pos.z + 0.01 }); }
+      else {
+        placeRing(ring, pos, dx, dz);
+        _v.set(0 - pos.x, C.AY - pos.y, C.D - pos.z).normalize();
+        setCord({ x: 0, y: C.AY, z: C.D }, { x: pos.x + _v.x * 0.14, y: pos.y + _v.y * 0.14, z: pos.z + _v.z * 0.14 });
+      }
+
+      // dotted guide + ghost ring
+      const showGuide = core.phase === 'aim';
+      const pv = core.preview;
+      for (let i = 0; i < dots.length; i++) {
+        const p = pv[i];
+        dots[i].visible = showGuide && !!p && i < pv.length - 1;
+        if (p) dots[i].position.set(p.x, p.y, p.z);
+      }
+      ghost.visible = showGuide && pv.length > 0;
+      if (ghost.visible) { const lp = pv[pv.length - 1]; ghost.position.set(lp.x, lp.y, lp.z); ghost.rotation.set(0, 0, 0); }
+      dotMat.opacity = 0.55 + 0.25 * Math.sin(t * 5);
+
+      // moose reacts to a hooked ring
+      nod = Math.max(0, nod - dt * 1.4);
+      head.rotation.x = 0.1 + Math.sin(nod * Math.PI * 3) * 0.12 * nod;
+
+      bursts.forEach((b) => {
+        b.life += dt;
+        b.mesh.position.x += b.vx * dt; b.mesh.position.y += (b.vy - b.life * 3.2) * dt; b.mesh.position.z += b.vz * dt;
+        b.mesh.material.opacity = Math.max(0, 1 - b.life * 1.5);
+      });
+      bursts = bursts.filter((b) => {
+        if (b.life * 1.5 >= 1) { scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); return false; }
+        return true;
+      });
+      bulbs.forEach((bl, i) => { const k = 0.8 + 0.2 * Math.sin(t * 2.2 + i * 1.3); bl.material.color.setRGB(k, 0.9 * k, 0.62 * k); });
+
+      shake = Math.max(0, shake - dt * 0.08);
+      const sx = (Math.random() - 0.5) * shake, sy2 = (Math.random() - 0.5) * shake;
+      camera.position.set(C.CAM.x + Math.sin(t * 0.4) * 0.03 + sx, C.CAM.y + Math.sin(t * 0.55) * 0.015 + sy2, C.CAM.z);
+      camera.lookAt(0, C.CAM.ly, 0);
+    },
+    onPointerDown(vx, vy) { core.pointerDown(vx, vy); },
+    draw() {
+      renderer.render(scene, camera);
+      ctx.drawImage(rm3DCanvas, 0, 0);
+      ringMooseDrawHud(core, 'RING THE MOOSE 3D', project);
+    },
+  };
+}
+
+// ---- classic fallback: flat perspective view of the same core (used only if Three.js/WebGL can't start) --
+function createRingMooseGame() {
+  const C = RINGMOOSE, core = createRingMooseCore(), sim = core.sim, K = C.CAM;
+  const F = (VIEW_H / 2) / Math.tan(K.fov * Math.PI / 360);
+  function proj(x, y, z) { const d = K.z - z; return { x: VIEW_W / 2 + x * F / d, y: VIEW_H / 2 - (y - K.ly) * F / d, s: F / d }; }
+  function leave() { core.detach(); exitMinigame(); }
+  return {
+    update(dt) {
+      if (buyPressed) { leave(); return; }
+      if (core.wantLeave) { leave(); return; }
+      core.update(dt);
+      if (core.phase === 'result' && sim.state === 'miss') { const st = sim.state; sim.state = 'swing'; sim.step(dt); sim.state = st; sim.events.length = 0; }
+      else sim.events.length = 0;
+    },
+    onPointerDown(vx, vy) { core.pointerDown(vx, vy); },
+    draw() {
+      ctx.fillStyle = '#2a1a14'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      const w0 = proj(-5, 4, 0), w1 = proj(5, -0.45, 0);
+      ctx.fillStyle = '#6a3024'; ctx.fillRect(w0.x, w0.y, w1.x - w0.x, w1.y - w0.y);
+      ctx.fillStyle = '#4a2c18'; ctx.fillRect(0, w1.y, VIEW_W, VIEW_H - w1.y);
+      const m = proj(0, 2.4, 0.1);
+      ctx.fillStyle = '#4a3020'; ctx.beginPath(); ctx.ellipse(m.x, m.y, 0.3 * m.s, 0.4 * m.s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#d4c19a'; ctx.lineWidth = 6;
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(m.x + s * 0.2 * m.s, m.y - 0.1 * m.s); ctx.lineTo(m.x + s * 1.2 * m.s, m.y - 0.45 * m.s); ctx.stroke(); }
+      for (let i = 0; i < C.HOOK_X.length; i++) {
+        const hx = C.HOOK_X[i], p = proj(hx, ringMooseHookY(hx) + 0.09, 0.3);
+        ctx.fillStyle = '#5a3a20'; ctx.beginPath(); ctx.arc(p.x, p.y, 0.2 * p.s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#c8963c'; ctx.beginPath(); ctx.arc(p.x, p.y, 0.04 * p.s, 0, Math.PI * 2); ctx.fill();
+      }
+      const a = proj(0, C.AY, C.D);
+      let pos = core.phase === 'aim' ? core.pull : sim.p;
+      if (core.phase === 'result' && sim.state === 'hung') pos = { x: C.HOOK_X[sim.hook], y: ringMooseHookY(C.HOOK_X[sim.hook]), z: 0.2 };
+      const b = proj(pos.x, pos.y, pos.z);
+      ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      if (core.phase === 'aim') {
+        ctx.fillStyle = '#ffe6a0';
+        core.preview.forEach((p, i) => { const q = proj(p.x, p.y, p.z); ctx.beginPath(); ctx.arc(q.x, q.y, 3, 0, Math.PI * 2); ctx.fill(); });
+      }
+      ctx.strokeStyle = '#e0b040'; ctx.lineWidth = Math.max(3, 0.04 * b.s); ctx.beginPath(); ctx.arc(b.x, b.y, 0.11 * b.s, 0, Math.PI * 2); ctx.stroke();
+      ringMooseDrawHud(core, 'RING THE MOOSE', (x, y, z) => { const p = proj(x, y, z); return { x: p.x, y: p.y }; });
+    },
+  };
+}
+function createRingMooseModeSelect() {
+  return createModeSelectMenu({
+    title: 'RING THE MOOSE',
+    pickLabel: 'PICK YOUR VIEW',
+    classicSub: 'The flat view',
+    threeDSub: 'Swing it across the pub -- full 3D',
+    createClassic: () => createRingMooseGame(),
+    createThreeD: () => createRingMoose3DGame(),
+  });
+}
+
+// Alternate mini-game marker used when a map entry sets `icon: 'ringmoose'` (RING THE MOOSE, the swinging-ring hook game under the
+// mounted moose head inside THREE PENNY TAPROOM in MONTPELIER) -- same bob/label/hitbox contract as drawMinigameMugSlide().
+// Drawn as a brass ring swinging on a cord toward a little hook. `time` is in seconds.
+function drawMinigameRingMoose(wx, wy, time, seed, label) {
+  const s = MINIGAME_OBJECT_SCALE;
+  const bob = Math.sin(time * 3 + seed) * 3;
+  const cx = wx, cy = wy - 50 + bob;
+  const sw = Math.sin(time * 2.2 + seed) * 0.5;       // pendulum swing, radians
+  const L = 20 * s, ax = cx, ay = cy - 14 * s;
+  const rx = ax + Math.sin(sw) * L, ry = ay + Math.cos(sw) * L * 0.8;
+  ctx.strokeStyle = '#241c28'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(wx, cy + 12 * s); ctx.lineTo(wx, wy - 14); ctx.stroke();
+  ctx.strokeStyle = '#d8c8a0'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(rx, ry); ctx.stroke();
+  ctx.strokeStyle = '#e0b040'; ctx.lineWidth = 3 * s;
+  ctx.beginPath(); ctx.arc(rx, ry + 4 * s, 5 * s, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#c8963c'; ctx.fillRect(cx + 15 * s, cy + 6 * s, 8 * s, 2.5 * s); ctx.fillRect(cx + 21 * s, cy + 3 * s, 2.5 * s, 5 * s);
+  ctx.fillStyle = '#d4c19a';
+  ctx.beginPath(); ctx.moveTo(cx - 24 * s, cy + 10 * s); ctx.lineTo(cx - 14 * s, cy + 2 * s); ctx.lineTo(cx - 8 * s, cy + 10 * s); ctx.closePath(); ctx.fill();
+  const flashOnLabel = Math.floor(time / 1.4) % 2 === 0;
+  ctx.fillStyle = '#ffd89a'; ctx.font = `bold ${Math.round(9 * s)}px monospace`; ctx.textAlign = 'center';
+  ctx.fillText(flashOnLabel ? (label || 'MINI-GAME') : 'TAP TO PLAY', cx, cy - 22 * s);
+  return { cx, cy, hw: 30 * s, hh: 34 * s + 14 };
+}
+
 // ---------------------------------------------------------------- WAFFLE STACK
 // SNEAKERS BISTRO (WINOOSKI, LEVEL 4) -- the brunch-line waffle iron by the back wall. Golden waffles
 // slide back and forth over a plate; tap E to drop one on the tower. Whatever hangs over the edge of the
@@ -12905,6 +13549,7 @@ window.addEventListener('keydown', (e) => {
     if (k === 'escape' && state === 'drawBoxApp') { closeDrawBoxApp(); }
     if (k === 'escape' && state === 'polyToggleApp') { closePolyToggleApp(); }
     if (k === 'escape' && state === 'songMakerApp') { closeSongMakerApp(); }
+    if (k === 'escape' && state === 'waveformLabApp') { closeWaveformLabApp(); }
     if (k === 'escape' && state === 'spectrogramApp') { closeSpectrogramApp(); }
     if (k === 'escape' && state === 'tareWeightApp') { closeTareWeightApp(); }
     if (k === 'escape' && state === 'doughTossApp') { closeDoughTossApp(); }
@@ -17995,10 +18640,21 @@ const shops = {
     world: 'montpelier',
     floor: '#6b4527', plank: '#4e311b', wallColor: '#3b2a23',
     taproom: true,
+    // RING THE MOOSE -- the swinging-ring hook game under the mounted moose head. (7,2) is open floor right below the back wall in
+    // the center aisle (NOT a blockTile): stand at (7,3) facing up and press E / tap the sign. Clear of the door (6,9), the spawn
+    // (6.5,7.5), the stove (2,2), the bar (9..12,3) and the stools (9,4)(11,4). See MINIGAME_ACTIONS.ringmoose/createRingMoose3DGame().
+    // WAVEFORM LAB -- the synth stand at (5,2), back wall between the dartboard and the moose (a solid tile, listed in blockTiles
+    // below and painted by paintTaproomInterior(), its little scope screen animating live in drawTaproomInterior()). Stand at (5,3)
+    // facing up and press E / tap the sign; (4,2) and (6,2) stay open floor beside it, so the center aisle, door and spawn are
+    // untouched. `icon: 'waveformlab'` -- see drawMinigameWaveformLab(). See MINIGAME_ACTIONS.waveformlab/openWaveformLabApp().
+    minigames: [
+      { id: 'ringmoose', tx: 7, ty: 2, label: 'RING THE MOOSE', icon: 'ringmoose' },
+      { id: 'waveformlab', tx: 5, ty: 2, label: 'WAVEFORM LAB', icon: 'waveformlab' },
+    ],
     tableRange: { start: 9, end: 12 },
     blockTiles: [
       [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [12, 1],
-      [1, 2], [2, 2], [1, 4], [1, 5], [12, 6], [12, 7], [9, 4], [11, 4],
+      [1, 2], [2, 2], [5, 2], [1, 4], [1, 5], [12, 6], [12, 7], [9, 4], [11, 4],
     ],
     extraTables: [[3, 5], [3, 8], [10, 7]],
     keeper: { x: 11, y: 2, name: 'THE BARTENDER', shirt: '#2f4a3b', skin: '#d9a47c',
@@ -18753,7 +19409,7 @@ const player = {
   tempItem: null, tempItemTimer: 0,
 };
 const collected = new Set();
-let state = 'splash'; // runTableApp (MONTPELIER CHARLIE-O'S Run the Table 3D pool overlay) | doughTossApp (MONTPELIER POSITIVE PIE Dough Toss 3D overlay) | tareWeightApp (MONTPELIER HUNGER MOUNTAIN CO-OP Tare Weight 3D overlay) | spectrogramApp (MONTPELIER HUNGER MOUNTAIN CO-OP Spectrogram overlay) | songMakerApp (MONTPELIER POSITIVE PIE Song Maker overlay) | ricosArsenalApp (MONTPELIER BUCH SPIELER RECORDS RICO'S ARSENAL overlay) | riComposerApp (MONTPELIER BUCH SPIELER RECORDS RI-COMPOSER overlay) | polyToggleApp (MONTPELIER SARDUCCI'S PolyToggle overlay) | drawBoxApp (MONTPELIER A BOY'S WILL DrawBox overlay) | kandinskyApp (GOLDEN HOUR Kandinsky overlay) | cribbageApp (WINOOSKI Cribbage w/ Burns overlay) | goldenGlowApp (GOLDEN HOUR Golden Glow overlay) | wokStarApp (TINY THAI Wok Star overlay) | chordsApp (THE MONKEY HOUSE Chords overlay) | powerMovesApp (THE MONKEY HOUSE Power Moves overlay) | harmonicsApp (SNEAKERS BISTRO Harmonics overlay) | oscillatorsApp (BEVERAGE WAREHOUSE Oscillators overlay) | forkliftApp (BEVERAGE WAREHOUSE Forklift Frenzy overlay) | arpeggiosApp (TINY THAI Arpeggios overlay) | soundWavesApp (AUTUMN RECORDS Sound Waves overlay) | mpumpApp (AUTUMN RECORDS MPUMP overlay) | ricoRotaryApp (WINOOSKI RICO ROTARY overlay) | travSkatesApp (TALENT Trav Skates overlay) | nineBarsApp (BELLEVUE Nine Bars sudoku overlay) | drumMachineApp (BELLEVUE Infinite Drum Machine overlay) | inkDeskApp (BELLEVUE InkDesk Tattoo Business Toolkit overlay) | guitarApp (SPEAKING VOLUMES guitar overlay) | skateHipHopReaderApp (TALENT reader overlay) | splash | title | digChoice | history | slotChoose | select | characterIntro | play | dialog | record | win | danceParty | portal | fifa | minigame | hotkeys | crate | photo | lab | labLocked | santosStuLocked | shopBackLocked | labApp | chessApp | beatBotApp | organApp | minigolfApp | blackbookApp | crocSwampApp | qsdBalanceApp | vinylSnakeApp | waveformApp | bayouBreakApp | freqAltarApp | reverbReefApp | beatBrewingApp | drumPatternDocApp | gatorJamSlamApp | swampCaveApp | vocalChopBoothApp | vtDirtApp | penaltyKingsApp | digDashApp | digOnApp | rico1200App | ricoDawApp | filterLabApp | vinylNinjaSplash | vinylNinjaApp | diggerApp | hyperSwimApp | linusTugApp | connectFourApp | syrupRoadsApp | scoopBeatsApp | clawMachineApp | kangaidenVideo | kangaidenSplash | kangaidenApp | hiphopLibraryApp | truthKnocksVideo | truthKnocksSplash | truthKnocksApp | johnnySlidesVideo | johnnySlidesSplash | johnnySlidesApp | humbleTreasuresVideo | humbleTreasuresSplash | humbleTreasuresApp | dustRacingApp | cbPressApp | spotDiffApp | arkaiikImpactApp | precisionPointsApp | wishJamApp | anthillDeluxeApp
+let state = 'splash'; // runTableApp (MONTPELIER CHARLIE-O'S Run the Table 3D pool overlay) | doughTossApp (MONTPELIER POSITIVE PIE Dough Toss 3D overlay) | tareWeightApp (MONTPELIER HUNGER MOUNTAIN CO-OP Tare Weight 3D overlay) | spectrogramApp (MONTPELIER HUNGER MOUNTAIN CO-OP Spectrogram overlay) | waveformLabApp (MONTPELIER THREE PENNY TAPROOM Waveform Lab overlay) | songMakerApp (MONTPELIER POSITIVE PIE Song Maker overlay) | ricosArsenalApp (MONTPELIER BUCH SPIELER RECORDS RICO'S ARSENAL overlay) | riComposerApp (MONTPELIER BUCH SPIELER RECORDS RI-COMPOSER overlay) | polyToggleApp (MONTPELIER SARDUCCI'S PolyToggle overlay) | drawBoxApp (MONTPELIER A BOY'S WILL DrawBox overlay) | kandinskyApp (GOLDEN HOUR Kandinsky overlay) | cribbageApp (WINOOSKI Cribbage w/ Burns overlay) | goldenGlowApp (GOLDEN HOUR Golden Glow overlay) | wokStarApp (TINY THAI Wok Star overlay) | chordsApp (THE MONKEY HOUSE Chords overlay) | powerMovesApp (THE MONKEY HOUSE Power Moves overlay) | harmonicsApp (SNEAKERS BISTRO Harmonics overlay) | oscillatorsApp (BEVERAGE WAREHOUSE Oscillators overlay) | forkliftApp (BEVERAGE WAREHOUSE Forklift Frenzy overlay) | arpeggiosApp (TINY THAI Arpeggios overlay) | soundWavesApp (AUTUMN RECORDS Sound Waves overlay) | mpumpApp (AUTUMN RECORDS MPUMP overlay) | ricoRotaryApp (WINOOSKI RICO ROTARY overlay) | travSkatesApp (TALENT Trav Skates overlay) | nineBarsApp (BELLEVUE Nine Bars sudoku overlay) | drumMachineApp (BELLEVUE Infinite Drum Machine overlay) | inkDeskApp (BELLEVUE InkDesk Tattoo Business Toolkit overlay) | guitarApp (SPEAKING VOLUMES guitar overlay) | skateHipHopReaderApp (TALENT reader overlay) | splash | title | digChoice | history | slotChoose | select | characterIntro | play | dialog | record | win | danceParty | portal | fifa | minigame | hotkeys | crate | photo | lab | labLocked | santosStuLocked | shopBackLocked | labApp | chessApp | beatBotApp | organApp | minigolfApp | blackbookApp | crocSwampApp | qsdBalanceApp | vinylSnakeApp | waveformApp | bayouBreakApp | freqAltarApp | reverbReefApp | beatBrewingApp | drumPatternDocApp | gatorJamSlamApp | swampCaveApp | vocalChopBoothApp | vtDirtApp | penaltyKingsApp | digDashApp | digOnApp | rico1200App | ricoDawApp | filterLabApp | vinylNinjaSplash | vinylNinjaApp | diggerApp | hyperSwimApp | linusTugApp | connectFourApp | syrupRoadsApp | scoopBeatsApp | clawMachineApp | kangaidenVideo | kangaidenSplash | kangaidenApp | hiphopLibraryApp | truthKnocksVideo | truthKnocksSplash | truthKnocksApp | johnnySlidesVideo | johnnySlidesSplash | johnnySlidesApp | humbleTreasuresVideo | humbleTreasuresSplash | humbleTreasuresApp | dustRacingApp | cbPressApp | spotDiffApp | arkaiikImpactApp | precisionPointsApp | wishJamApp | anthillDeluxeApp
 // State to snap back to when the [H] hotkeys popup is closed -- currently
 // always 'play' since that's the only state H can be opened from, but kept
 // as its own var in case another state wants to offer the popup later.
@@ -19479,7 +20135,7 @@ const music = {
 // enter/exit call sites, so it can't drift out of sync no matter which
 // of the several ways the player backs out of the lab popup (keyboard
 // [X], on-screen [X] button, closing the instrument iframe, etc.).
-const DUCKED_STATES = new Set(['lab', 'labApp', 'santosStu', 'chessApp', 'sunnySideDinerApp', 'beatBotApp', 'organApp', 'minigolfApp', 'blackbookApp', 'crocSwampApp', 'qsdBalanceApp', 'vinylSnakeApp', 'waveformApp', 'bayouBreakApp', 'freqAltarApp', 'reverbReefApp', 'beatBrewingApp', 'drumPatternDocApp', 'gatorJamSlamApp', 'swampCaveApp', 'vocalChopBoothApp', 'vtDirtApp', 'penaltyKingsApp', 'digDashApp', 'digOnApp', 'rico1200App', 'ricoDawApp', 'filterLabApp', 'characterIntro', 'vinylNinjaApp', 'diggerApp', 'johnnySlidesApp', 'humbleTreasuresApp', 'dustRacingApp', 'cbPressApp', 'spotDiffApp', 'guitarApp', 'hyperSwimApp', 'linusTugApp', 'connectFourApp', 'syrupRoadsApp', 'scoopBeatsApp', 'clawMachineApp', 'kangaidenVideo', 'kangaidenApp', 'hiphopLibraryApp', 'arkaiikImpactApp', 'precisionPointsApp', 'wishJamApp', 'anthillDeluxeApp', 'ricoRotaryApp', 'mpumpApp', 'soundWavesApp', 'arpeggiosApp', 'oscillatorsApp', 'forkliftApp', 'wokStarApp', 'goldenGlowApp', 'harmonicsApp', 'powerMovesApp', 'chordsApp', 'kandinskyApp', 'skateHipHopReaderApp', 'travSkatesApp', 'nineBarsApp', 'drumMachineApp', 'inkDeskApp', 'cribbageApp', 'drawBoxApp', 'polyToggleApp', 'songMakerApp', 'spectrogramApp', 'tareWeightApp', 'doughTossApp', 'runTableApp', 'riComposerApp', 'ricosArsenalApp', 'j2sProSkaterApp', 'danceParty', 'truthKnocksVideo', 'truthKnocksApp', 'johnnySlidesVideo', 'humbleTreasuresVideo']);
+const DUCKED_STATES = new Set(['lab', 'labApp', 'santosStu', 'chessApp', 'sunnySideDinerApp', 'beatBotApp', 'organApp', 'minigolfApp', 'blackbookApp', 'crocSwampApp', 'qsdBalanceApp', 'vinylSnakeApp', 'waveformApp', 'bayouBreakApp', 'freqAltarApp', 'reverbReefApp', 'beatBrewingApp', 'drumPatternDocApp', 'gatorJamSlamApp', 'swampCaveApp', 'vocalChopBoothApp', 'vtDirtApp', 'penaltyKingsApp', 'digDashApp', 'digOnApp', 'rico1200App', 'ricoDawApp', 'filterLabApp', 'characterIntro', 'vinylNinjaApp', 'diggerApp', 'johnnySlidesApp', 'humbleTreasuresApp', 'dustRacingApp', 'cbPressApp', 'spotDiffApp', 'guitarApp', 'hyperSwimApp', 'linusTugApp', 'connectFourApp', 'syrupRoadsApp', 'scoopBeatsApp', 'clawMachineApp', 'kangaidenVideo', 'kangaidenApp', 'hiphopLibraryApp', 'arkaiikImpactApp', 'precisionPointsApp', 'wishJamApp', 'anthillDeluxeApp', 'ricoRotaryApp', 'mpumpApp', 'soundWavesApp', 'arpeggiosApp', 'oscillatorsApp', 'forkliftApp', 'wokStarApp', 'goldenGlowApp', 'harmonicsApp', 'powerMovesApp', 'chordsApp', 'kandinskyApp', 'skateHipHopReaderApp', 'travSkatesApp', 'nineBarsApp', 'drumMachineApp', 'inkDeskApp', 'cribbageApp', 'drawBoxApp', 'polyToggleApp', 'songMakerApp', 'waveformLabApp', 'spectrogramApp', 'tareWeightApp', 'doughTossApp', 'runTableApp', 'riComposerApp', 'ricosArsenalApp', 'j2sProSkaterApp', 'danceParty', 'truthKnocksVideo', 'truthKnocksApp', 'johnnySlidesVideo', 'humbleTreasuresVideo']);
 function syncMusicDuck() {
   const minigameDucked = state === 'minigame' && activeMinigame && activeMinigame.musicDucked;
   music.duck(DUCKED_STATES.has(state) || !!minigameDucked);
@@ -29671,6 +30327,128 @@ function closePolyToggleApp(fromPopState) {
 }
 
 
+// ---------------------------------------------------------------- WAVEFORM LAB overlay (MONTPELIER, THREE PENNY TAPROOM)
+// WAVEFORM LAB -- a wavetable synth designer: draw a waveform with bendable nodes, blend it with an 18-partial harmonic editor,
+// morph between points with the wavetable slider, play it on a keyboard strip (touch, mouse, Space, number/Q-row keys) and
+// export the result as WAV / wavetable WAV / ZIP of numbered WAVs. It sits on a little synth stand against the back wall of
+// THREE PENNY TAPROOM, the pub at the far-west end of Main Street in MONTPELIER (see the `taproom` shop's `minigames` list).
+// Same "full-screen DOM overlay with an <iframe>" pattern as SONG MAKER / POLYTOGGLE and just as offline-proof: the whole page
+// lives in WAVEFORM_LAB_HTML below and is loaded through iframe.srcdoc, so there is no file to ship, nothing to fetch and no
+// network call anywhere (no samples, fonts, CDNs or service worker; the sound is a WebAudio ScriptProcessor wavetable oscillator).
+// Works with mouse, touch or stylus, desktop or phone, portrait or landscape. [Esc] inside the iframe posts a message back (keys
+// typed there never reach this page). Its own Save / Load / Export buttons use plain browser downloads and a file picker.
+const WAVEFORM_LAB_HTML = "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no\">\n<meta name=\"color-scheme\" content=\"light dark\">\n<title>Waveform Lab<\/title>\n<style>\n:root{--bg:#eceae4;--pn:#f8f7f3;--fg:#1b1d26;--mu:#6c6f7b;--ln:#d3d0c6;--c1:#2447d6;--c2:#c2287a;--ac:#2447d6;--bk:#2a2d3a}\n@media (prefers-color-scheme:dark){:root{--bg:#12141c;--pn:#1b1e29;--fg:#e8e9ef;--mu:#8a8e9e;--ln:#2d3142;--c1:#6f8cff;--c2:#ff6fb0;--ac:#6f8cff;--bk:#05060a}}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:14px/1.3 system-ui,-apple-system,\"Segoe UI\",sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none;overflow:hidden}\nbody{padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}\n#app{height:100%;display:grid;gap:8px;padding:8px;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:\"h h\" \"cv pn\" \"nt pn\"}\n@media (max-aspect-ratio:1/1),(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(120px,1fr) auto auto;grid-template-areas:\"h\" \"cv\" \"pn\" \"nt\"}}\nheader{grid-area:h;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}\nh1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em}\n.r{display:flex;gap:6px;flex-wrap:wrap;align-items:center}\n.b{background:var(--pn);color:var(--fg);border:1px solid var(--ln);border-radius:8px;padding:8px 11px;font:inherit;cursor:pointer;min-height:36px}\n.b.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset;color:var(--ac)}\n.b:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac);outline-offset:2px}\n#cv{grid-area:cv;position:relative;min-height:0;background:var(--pn);border:1px solid var(--ln);border-radius:12px;overflow:hidden}\ncanvas{display:block;touch-action:none}\n#w{position:absolute;inset:0;width:100%;height:100%}\n#pn{grid-area:pn;display:flex;flex-direction:column;gap:10px;overflow-y:auto;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px;min-height:0}\n.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}\n.t{font-weight:600;min-width:64px}\nsmall{color:var(--mu)}\ninput[type=number]{width:3.4em;padding:6px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}\ninput[type=range]{flex:1;min-width:80px;accent-color:var(--ac);height:28px}\n#mc{width:100%;height:24px}\n#hc{width:100%;height:96px;background:var(--bg);border-radius:8px}\n#nt{grid-area:nt;display:flex;gap:6px;height:76px}\n#nt .b{padding:0 10px}\n#ks{flex:1;display:flex;gap:2px;min-width:0;touch-action:none}\n.k{flex:1;min-width:0;border:1px solid var(--ln);background:var(--pn);color:var(--mu);border-radius:0 0 7px 7px;display:flex;align-items:flex-end;justify-content:center;font-size:10px;padding:0 0 4px;touch-action:none;cursor:pointer}\n.k.bk{background:var(--bk);border-color:var(--bk)}\n.k.sel{box-shadow:0 0 0 2px var(--ac) inset}\n.k.down{background:var(--ac);color:#fff}\ndialog{background:var(--pn);color:var(--fg);border:1px solid var(--ln);border-radius:12px;max-width:min(440px,92vw);padding:16px}\ndialog::backdrop{background:#0008}\ndialog h3{margin:0 0 8px}dialog p,dialog li{margin:4px 0;color:var(--fg)}dialog ul{padding-left:18px;margin:6px 0 12px}\ndialog label{display:flex;justify-content:space-between;align-items:center;margin:8px 0}\ndialog select{padding:6px;border-radius:6px;background:var(--bg);color:var(--fg);border:1px solid var(--ln);font:inherit}\n<\/style><\/head><body>\n<div id=\"app\">\n<header><h1>Waveform Lab<\/h1>\n<div class=\"r\"><button class=\"b\" id=\"bh\">Help<\/button><button class=\"b\" id=\"bs\">Save<\/button><button class=\"b\" id=\"bl\">Load<\/button><button class=\"b\" id=\"br\">Reset<\/button><button class=\"b\" id=\"be\">Export<\/button><\/div><\/header>\n<section id=\"cv\"><canvas id=\"w\"><\/canvas><\/section>\n<aside id=\"pn\">\n<div class=\"row\"><span class=\"t\">Display<\/span><button class=\"b on\" data-v=\"d\">Drawn<\/button><button class=\"b on\" data-v=\"o\">Output<\/button><button class=\"b on\" data-v=\"h\">Harmonics<\/button><\/div>\n<div class=\"row\"><span class=\"t\">Grid<\/span><small>X<\/small><input type=\"number\" id=\"gx\" min=\"0\" max=\"32\" value=\"8\"><small>Y<\/small><input type=\"number\" id=\"gy\" min=\"0\" max=\"16\" value=\"4\"><button class=\"b\" id=\"sx\">Snap X<\/button><button class=\"b\" id=\"sy\">Snap Y<\/button><\/div>\n<div class=\"row\"><span class=\"t\">Harmonics<\/span><button class=\"b on\" data-m=\"v\">Volume<\/button><button class=\"b\" data-m=\"p\">Phase<\/button><\/div>\n<canvas id=\"hc\"><\/canvas>\n<div class=\"row\"><span class=\"t\">Mix<\/span><small>Drawn<\/small><div style=\"flex:1;min-width:120px\"><input type=\"range\" id=\"mx\" min=\"0\" max=\"100\" value=\"50\" style=\"width:100%\"><canvas id=\"mc\"><\/canvas><\/div><small>Harmonics<\/small><\/div>\n<div class=\"row\"><span class=\"t\">W.T<\/span><input type=\"range\" id=\"wt\" min=\"0\" max=\"100\" value=\"0\" aria-label=\"Wavetable position\"><button class=\"b\" id=\"wa\">Add points<\/button><button class=\"b\" id=\"wc\">Clear<\/button><\/div>\n<div class=\"row\"><span class=\"t\">Volume<\/span><input type=\"range\" id=\"vl\" min=\"0\" max=\"100\" value=\"80\"><\/div>\n<\/aside>\n<footer id=\"nt\"><button class=\"b\" id=\"dn\" aria-label=\"Lower octave\">\u25c0<\/button><div id=\"ks\"><\/div><button class=\"b\" id=\"up\" aria-label=\"Higher octave\">\u25b6<\/button><\/footer>\n<\/div>\n<dialog id=\"dl\"><\/dialog>\n<script>\nconst $=s=>document.querySelector(s),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),NH=18,N=2048;\nconst def=()=>({n:[{x:0,y:0,p:1,w:[],pw:[]},{x:.25,y:.8,p:1,w:[],pw:[]},{x:.75,y:-.8,p:1,w:[],pw:[]},{x:1,y:0,p:1,w:[],pw:[]}],v:Array.from({length:NH},(_,i)=>i?0:1),vw:Array.from({length:NH},()=>[]),ph:Array(NH).fill(0),mix:.5,mw:[]});\nlet WT=0,AD=0,E,S=def(),vis={d:1,o:1,h:1},grid={x:8,y:4,sx:0,sy:0},hm='v',vol=.8,sel=60,base=48;\n/* ---- waveform math ---- */\nfunction dr(x){const n=E.n;let i=0;while(i<n.length-2&&x>n[i+1].x)i++;const a=n[i],b=n[i+1],w=b.x-a.x,u=w>0?clamp((x-a.x)/w,0,1):0;return a.y+(b.y-a.y)*Math.pow(u,a.p)}\nfunction hr(x){let s=0,m=0;for(let h=0;h<NH;h++){const v=E.v[h];if(v){s+=v*Math.sin(6.2831853*((h+1)*x+S.ph[h]));m+=v}}return s/Math.max(1,m)}\nconst lp=(a,t)=>{if(a.length<2)return a[0];const f=clamp(t,0,1)*(a.length-1),i=Math.min(a.length-2,f|0);return a[i]+(a[i+1]-a[i])*(f-i)};\nconst tk=(p,k)=>[p[k],...p.w.map(q=>q[k])];\nfunction eff(t){return{n:S.n.map(p=>({x:lp(tk(p,'x'),t),y:lp(tk(p,'y'),t),p:lp([p.p,...p.pw],t)})).sort((a,b)=>a.x-b.x),v:S.v.map((v,i)=>lp([v,...S.vw[i]],t)),mix:lp([S.mix,...S.mw],t)}}\nconst out=x=>(1-E.mix)*dr(x)+E.mix*hr(x);\nconst tab=new Float32Array(N);\nfunction fill(){for(let i=0;i<N;i++)tab[i]=clamp(out(i/N),-1,1)}\n/* ---- canvases ---- */\nconst M=c=>({c,x:c.getContext('2d'),w:1,h:1}),A=M($('#w')),B=M($('#hc')),C=M($('#mc'));\nconst fit=o=>{const r=o.c.getBoundingClientRect(),d=devicePixelRatio||1;o.w=r.width;o.h=r.height;o.c.width=Math.round(r.width*d);o.c.height=Math.round(r.height*d);o.x.setTransform(d,0,0,d,0,0)};\nconst P=16,X=x=>P+x*(A.w-2*P),Y=y=>A.h/2-y*(A.h/2-P),ix=px=>(px-P)/(A.w-2*P),iy=py=>(A.h/2-py)/(A.h/2-P);\nconst css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();\nlet raf=0;const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();drawH();drawM()})};\nfunction draw(){const c=A.x,w=A.w,h=A.h;c.clearRect(0,0,w,h);\n c.lineWidth=1;c.strokeStyle=css('--ln');c.beginPath();\n if(grid.x)for(let i=0;i<=grid.x;i++){const x=X(i/grid.x);c.moveTo(x,0);c.lineTo(x,h)}\n if(grid.y)for(let i=0;i<=grid.y;i++){const y=Y(1-2*i/grid.y);c.moveTo(0,y);c.lineTo(w,y)}\n c.stroke();c.strokeStyle=css('--mu');c.beginPath();c.moveTo(0,Y(0));c.lineTo(w,Y(0));c.stroke();\n const line=(f,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw;c.lineJoin='round';c.beginPath();for(let k=0;k<=240;k++){const x=k/240,y=Y(clamp(f(x),-1,1));k?c.lineTo(X(x),y):c.moveTo(X(x),y)}c.stroke()};\n if(vis.h)line(hr,css('--c2'),2);if(vis.o)line(out,css('--fg'),3);if(vis.d)line(dr,css('--c1'),2);\n if(vis.d){const n=S.n;c.lineWidth=2;\n  for(let i=0;i<n.length-1;i++){const a=n[i],b=n[i+1],hx=X((a.x+b.x)/2),hy=Y(a.y+(b.y-a.y)*Math.pow(.5,a.p));c.strokeStyle=css('--c1');c.fillStyle=css('--pn');const hp=q=>Y(a.y+(b.y-a.y)*Math.pow(.5,q));\n   if(a.pw.length){c.globalAlpha=.5;c.lineWidth=1.5;c.beginPath();c.moveTo(hx,hy);a.pw.forEach(q=>c.lineTo(hx,hp(q)));c.stroke();c.globalAlpha=1;c.lineWidth=2;\n    a.pw.forEach((q,k)=>{const y=hp(q);c.beginPath();c.moveTo(hx,y-7);c.lineTo(hx+7,y);c.lineTo(hx,y+7);c.lineTo(hx-7,y);c.closePath();c.fillStyle=k==a.pw.length-1?css('--c2'):css('--pn');c.fill();c.stroke()});\n    c.beginPath();c.arc(hx,hp(lp([a.p,...a.pw],WT)),3,0,6.2832);c.fillStyle=css('--fg');c.fill();c.fillStyle=css('--pn')}\n   c.beginPath();c.rect(hx-5,hy-5,10,10);c.fill();c.stroke()}\n  n.forEach(p=>{if(!p.w.length)return;c.strokeStyle=css('--c1');c.globalAlpha=.5;c.lineWidth=1.5;c.beginPath();c.moveTo(X(p.x),Y(p.y));p.w.forEach(q=>c.lineTo(X(q.x),Y(q.y)));c.stroke();c.globalAlpha=1;c.lineWidth=2;\n   p.w.forEach((q,k)=>{const x=X(q.x),y=Y(q.y);c.beginPath();c.moveTo(x,y-9);c.lineTo(x+9,y);c.lineTo(x,y+9);c.lineTo(x-9,y);c.closePath();c.fillStyle=k==p.w.length-1?css('--c2'):css('--pn');c.fill();c.strokeStyle=css('--c1');c.stroke()});\n   c.beginPath();c.arc(X(lp(tk(p,'x'),WT)),Y(lp(tk(p,'y'),WT)),4,0,6.2832);c.fillStyle=css('--fg');c.fill()});\n  n.forEach(p=>{c.beginPath();c.arc(X(p.x),Y(p.y),8,0,6.2832);c.fillStyle=css('--c1');c.fill();c.strokeStyle=css('--pn');c.stroke()})}}\nfunction drawH(){const c=B.x,w=B.w,h=B.h,bw=w/NH,f=440*2**((sel-69)/12);c.clearRect(0,0,w,h);\n for(let i=0;i<NH;i++){const v=hm=='v'?S.v[i]:S.ph[i],on=S.v[i]>0,hi=(i+1)*f>=20000;\n  c.fillStyle=hi&&on?'#e5484d':on?css('--c2'):css('--ln');c.globalAlpha=on||hm=='v'?1:.5;c.fillRect(i*bw+2,h-v*(h-4)-2,bw-4,Math.max(3,v*(h-4)));c.globalAlpha=1;\n  if(hm=='v'&&S.vw[i].length){S.vw[i].forEach((q,k)=>{c.fillStyle=k==S.vw[i].length-1?css('--fg'):css('--mu');c.fillRect(i*bw,h-q*(h-4)-4,bw,4)});c.fillStyle=css('--fg');c.fillRect(i*bw+bw/2-3,h-E.v[i]*(h-4)-3,6,6)}}}\n/* ---- main canvas editing ---- */\nconst pos=(e,o)=>{const r=o.c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};\nconst sx=v=>grid.sx&&grid.x?Math.round(v*grid.x)/grid.x:v,sy=v=>grid.sy&&grid.y?Math.round((v+1)/2*grid.y)/grid.y*2-1:v;\nlet drag=null,tap={i:-1,t:0};\nfunction upd(){E=eff(WT);fill();redraw()}\nfunction hit(px,py){let best=null,bd=22*22;\n S.n.forEach((n,i)=>n.w.forEach((q,k)=>{const d=(X(q.x)-px)**2+(Y(q.y)-py)**2;if(d<bd){bd=d;best={t:'n',i,k}}}));\n S.n.forEach((n,i)=>{const d=(X(n.x)-px)**2+(Y(n.y)-py)**2;if(d<bd){bd=d;best={t:'n',i,k:-1}}});if(best)return best;\n for(let i=0;i<S.n.length-1;i++){const a=S.n[i],b=S.n[i+1],hx=X((a.x+b.x)/2),hy=q=>Y(a.y+(b.y-a.y)*Math.pow(.5,q));\n  a.pw.forEach((q,k)=>{const d=(hx-px)**2+(hy(q)-py)**2;if(d<bd){bd=d;best={t:'h',i,k}}});const d=(hx-px)**2+(hy(a.p)-py)**2;if(d<bd){bd=d;best={t:'h',i,k:-1}}}\n return best}\nfunction delN(h){tap={i:-1,t:0};const i=h.i;if(h.k>=0)S.n[i].w.splice(h.k,1);else if(i==0||i==S.n.length-1)S.n[i].y=0;else S.n.splice(i,1)}\nA.c.onpointerdown=e=>{e.preventDefault();if(!vis.d)return;const[px,py]=pos(e,A);let h=hit(px,py);\n if(e.button==2){if(h)h.t=='n'?delN(h):h.k>=0?S.n[h.i].pw.splice(h.k,1):S.n[h.i].p=1;upd();return}\n if(!h){if(AD)return;const x=clamp(sx(ix(px)),.005,.995);let i=S.n.findIndex(n=>n.x>x);S.n.splice(i,0,{x,y:sy(clamp(iy(py),-1,1)),p:1,w:[],pw:[]});h={t:'n',i,k:-1};tap={i:-1,t:0}}\n else if(h.t=='n'){const now=Date.now(),id=h.i+':'+h.k;if(tap.i==id&&now-tap.t<350){delN(h);upd();return}tap={i:id,t:now};\n  const n=S.n[h.i],src=h.k>=0?n.w[h.k]:n;if(AD&&(h.k<0?!n.w.length:h.k==n.w.length-1)){n.w.push({x:src.x,y:src.y});h={t:'n',i:h.i,k:n.w.length-1}}}\n else if(h.t=='h'){const a=S.n[h.i],now=Date.now(),id='h'+h.i+':'+h.k;if(h.k>=0&&tap.i==id&&now-tap.t<350){a.pw.splice(h.k,1);tap={i:-1,t:0};upd();return}tap={i:id,t:now};\n  if(AD&&(h.k<0?!a.pw.length:h.k==a.pw.length-1)){a.pw.push(a.pw.length?a.pw[a.pw.length-1]:a.p);h={t:'h',i:h.i,k:a.pw.length-1}}}\n drag=h;A.c.setPointerCapture(e.pointerId);upd()};\nA.c.onpointermove=e=>{if(!drag)return;const[px,py]=pos(e,A),n=S.n,i=drag.i;\n if(drag.t=='n'){const a=drag.k>=0?n[i].w[drag.k]:n[i];a.y=sy(clamp(iy(py),-1,1));if(drag.k>=0){if(i>0&&i<n.length-1)a.x=clamp(sx(ix(px)),.005,.995)}else if(i>0&&i<n.length-1){const lo=n[i-1].x+.003,hi=Math.max(lo,n[i+1].x-.003);a.x=clamp(sx(ix(px)),lo,hi)}}\n else{const a=n[i],d=n[i+1].y-a.y;if(Math.abs(d)>.02){const v=clamp(Math.log(clamp((iy(py)-a.y)/d,.03,.97))/Math.log(.5),.1,10);if(drag.k>=0)a.pw[drag.k]=v;else a.p=v}}\n upd()};\nA.c.onpointerup=A.c.onpointercancel=()=>{drag=null};A.c.oncontextmenu=e=>e.preventDefault();\n/* ---- mix W.T strip ---- */\nconst mxp=v=>10+v*(C.w-20),mval=e=>clamp((pos(e,C)[0]-10)/(C.w-20),0,1);\nfunction drawM(){const c=C.x,w=C.w,h=C.h,y=h/2;c.clearRect(0,0,w,h);if(!S.mw.length)return;c.lineWidth=2;c.strokeStyle=css('--c1');c.globalAlpha=.5;c.beginPath();c.moveTo(mxp(S.mix),y);S.mw.forEach(q=>c.lineTo(mxp(q),y));c.stroke();c.globalAlpha=1;\n S.mw.forEach((q,k)=>{const x=mxp(q);c.beginPath();c.moveTo(x,y-8);c.lineTo(x+8,y);c.lineTo(x,y+8);c.lineTo(x-8,y);c.closePath();c.fillStyle=k==S.mw.length-1?css('--c2'):css('--pn');c.fill();c.strokeStyle=css('--c1');c.stroke()});\n c.beginPath();c.arc(mxp(E.mix),y,4,0,6.2832);c.fillStyle=css('--fg');c.fill()}\nlet md=null,mtap={i:-1,t:0};\nfunction mset(e){md>=0?S.mw[md]=mval(e):S.mix=mval(e);$('#mx').value=S.mix*100;upd()}\nC.c.onpointerdown=e=>{e.preventDefault();const px=pos(e,C)[0],now=Date.now();let k=S.mw.findIndex(q=>Math.abs(mxp(q)-px)<16);\n if(k>=0){if(e.button==2||(mtap.i==k&&now-mtap.t<350)){S.mw.splice(k,1);mtap={i:-1,t:0};upd();return}mtap={i:k,t:now};if(AD&&k==S.mw.length-1){S.mw.push(S.mw[k]);k++}md=k}\n else if(e.button==2)return;\n else if(Math.abs(mxp(S.mix)-px)<16){md=-1;if(AD&&!S.mw.length){S.mw.push(S.mix);md=0}}\n else if(AD){S.mw.push(mval(e));md=S.mw.length-1;upd()}\n else{md=-1;mset(e)}\n C.c.setPointerCapture(e.pointerId);redraw()};\nC.c.onpointermove=e=>{if(md!=null)mset(e)};C.c.onpointerup=C.c.onpointercancel=()=>{md=null};C.c.oncontextmenu=e=>e.preventDefault();\n/* ---- harmonics bars ---- */\nlet hd=false,ht=null,htap={i:'',t:0};\nfunction hset(e){const[px,py]=pos(e,B),i=ht?ht.i:clamp(Math.floor(px/B.w*NH),0,NH-1);let v=clamp(1-py/B.h,0,1);v=v<.04?0:v>.96?1:v;if(ht&&ht.k>=0)S.vw[i][ht.k]=v;else(hm=='v'?S.v:S.ph)[i]=v;upd()}\nB.c.onpointerdown=e=>{e.preventDefault();hd=true;B.c.setPointerCapture(e.pointerId);const[px,py]=pos(e,B),i=clamp(Math.floor(px/B.w*NH),0,NH-1),w=S.vw[i];ht=null;\n if(hm=='v'){const k=w.findIndex(q=>Math.abs(B.h-q*(B.h-4)-4-py)<16),now=Date.now();\n  if(k>=0){if(e.button==2||(htap.i==i+':'+k&&now-htap.t<350)){w.splice(k,1);hd=false;htap={i:'',t:0};upd();return}htap={i:i+':'+k,t:now};let kk=k;if(AD&&k==w.length-1){w.push(w[k]);kk=w.length-1}ht={i,k:kk}}\n  else if(AD&&e.button!=2){w.push(S.v[i]);ht={i,k:w.length-1}}}\n if(!ht&&e.button==2){(hm=='v'?S.v:S.ph)[i]=0;upd();return}\n hset(e)};\nB.c.onpointermove=e=>{if(hd&&e.buttons)hset(e)};B.c.onpointerup=B.c.onpointercancel=()=>{hd=false;ht=null};B.c.oncontextmenu=e=>e.preventDefault();\n\n\n\n/* ---- panel controls ---- */\ndocument.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const k=b.dataset.v;vis[k]^=1;b.classList.toggle('on',!!vis[k]);redraw()});\ndocument.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{hm=b.dataset.m;document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x==b));redraw()});\n$('#gx').oninput=e=>{grid.x=clamp(+e.target.value||0,0,32);redraw()};$('#gy').oninput=e=>{grid.y=clamp(+e.target.value||0,0,16);redraw()};\n$('#sx').onclick=e=>{grid.sx^=1;e.target.classList.toggle('on',!!grid.sx)};$('#sy').onclick=e=>{grid.sy^=1;e.target.classList.toggle('on',!!grid.sy)};\n$('#mx').oninput=e=>{S.mix=e.target.value/100;upd()};\n$('#vl').oninput=e=>{vol=e.target.value/100;if(master)master.gain.value=vol*vol};\n$('#wt').oninput=e=>{WT=e.target.value/100;upd()};$('#wt').oncontextmenu=e=>{e.preventDefault();e.target.value=0;WT=0;upd()};\n$('#wa').onclick=e=>{AD^=1;e.target.classList.toggle('on',!!AD)};\n$('#wc').onclick=()=>{S.n.forEach(n=>{n.w=[];n.pw=[]});S.mw=[];S.vw=S.vw.map(()=>[]);upd()};\n/* ---- audio: wavetable oscillator, polyphonic ---- */\nlet ac,master,sp;const voices=new Map();\nfunction ensure(){if(ac){if(ac.state!='running')ac.resume();return}\n ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=vol*vol;sp=ac.createScriptProcessor(1024,1,1);\n sp.onaudioprocess=e=>{const o=e.outputBuffer.getChannelData(0),sr=ac.sampleRate;o.fill(0);\n  for(const[k,v]of voices){const d=v.f/sr,t=v.on?1:0;for(let j=0;j<o.length;j++){v.ph+=d;if(v.ph>=1)v.ph-=1;v.g+=(t-v.g)*.004;const q=v.ph*N,i=q|0;o[j]+=(tab[i]+(tab[(i+1)&(N-1)]-tab[i])*(q-i))*v.g*.3}\n   if(!v.on&&v.g<.001)voices.delete(k)}};\n sp.connect(master);master.connect(ac.destination);if(ac.state!='running')ac.resume()}\nconst hz=m=>440*2**((m-69)/12);\nfunction on(id,m){ensure();const v=voices.get(id);if(v&&v.on)return;voices.set(id,{f:hz(m),ph:0,g:0,on:1})}\nfunction off(id){const v=voices.get(id);if(v)v.on=0}\n/* ---- note strip ---- */\nconst ks=$('#ks'),BK=[1,3,6,8,10],KM='1234567890-=qwertyuiop[]';\nfunction keys(){ks.innerHTML='';for(let i=0;i<24;i++){const m=base+i,b=document.createElement('div');b.className='k'+(BK.includes(m%12)?' bk':'');b.textContent=m%12==0?'C'+(m/12-1):'';b.dataset.m=m;ks.appendChild(b)}mark()}\nconst mark=()=>{ks.querySelectorAll('.k').forEach(k=>k.classList.toggle('sel',+k.dataset.m==sel));redraw()};\nks.onpointerdown=e=>{const k=e.target.closest('.k');if(!k)return;e.preventDefault();k.setPointerCapture(e.pointerId);sel=+k.dataset.m;k.classList.add('down');mark();on('p'+e.pointerId,sel)};\nks.onpointerup=ks.onpointercancel=e=>{off('p'+e.pointerId);const k=e.target.closest('.k');if(k)k.classList.remove('down')};\nconst shift=d=>{base=clamp(base+d,24,72);keys()};$('#dn').onclick=()=>shift(-12);$('#up').onclick=()=>shift(12);\nconst typing=e=>/INPUT|SELECT|TEXTAREA/.test(e.target.tagName);\naddEventListener('keydown',e=>{if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;\n if(e.key==' '){e.preventDefault();if(!e.repeat)on('sp',sel);return}\n const i=KM.indexOf(e.key.toLowerCase());if(i>=0){e.preventDefault();if(!e.repeat){on('k'+i,base+i);ks.children[i]?.classList.add('down')}}\n if(e.key=='ArrowLeft')shift(-12);if(e.key=='ArrowRight')shift(12)});\naddEventListener('keyup',e=>{if(e.key==' '){e.preventDefault();off('sp');return}const i=KM.indexOf(e.key.toLowerCase());if(i>=0){off('k'+i);ks.children[i]?.classList.remove('down')}});\naddEventListener('blur',()=>{voices.forEach(v=>v.on=0);ks.querySelectorAll('.down').forEach(k=>k.classList.remove('down'))});\n/* ---- dialogs, save / load / export ---- */\nconst dl=$('#dl'),dlg=h=>{dl.innerHTML=h+'<div class=\"r\" style=\"margin-top:12px\"><button class=\"b\" id=\"cl\">Close<\/button><\/div>';$('#cl').onclick=()=>dl.close();if(!dl.open)dl.showModal()};\nconst sv=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};\n$('#bh').onclick=()=>dlg(`<h3>How to use<\/h3><ul><li><b>Draw:<\/b> tap empty space to add a node, drag to move it. Drag the square handle between two nodes to bend the curve.<\/li><li><b>Delete:<\/b> double-tap or right-click an inner node. On an end node it resets the height. Right-click a handle to straighten it.<\/li><li><b>Harmonics:<\/b> drag across the bars to set the volume or phase of 18 partials. Bars turn red when a partial passes 20 kHz.<\/li><li><b>Mix:<\/b> blends your drawn curve with the harmonics into the Output (the thick line).<\/li><li><b>Wavetable:<\/b> turn on Add points, then tap a blue node or a harmonic bar to create a W.T point and drag it where it should morph to. Tap the last point again to add another. The same works on the square curve handles and on the strip under the Mix slider. The W.T slider moves through the morph (the white dot shows where you are). Double-tap or right-click a point to delete it.<\/li><li><b>Play:<\/b> hold a key in the strip, hold Space for the selected note, or use the keys 1 to = and Q to ]. Changes sound live. Arrows shift the octave.<\/li><\/ul>`);\n$('#bs').onclick=()=>sv(new Blob([JSON.stringify({app:'waveform-lab',ver:2,n:S.n,v:S.v,vw:S.vw,ph:S.ph,mix:S.mix,mw:S.mw,wt:WT})],{type:'text/plain'}),'waveform-design.txt');\nconst fi=document.createElement('input');fi.type='file';fi.accept='.txt,text/plain';\n$('#bl').onclick=()=>fi.click();\nfi.onchange=async()=>{try{const d=JSON.parse(await fi.files[0].text());if(d.app!='waveform-lab'||!Array.isArray(d.n)||d.n.length<2||d.v.length!=NH||d.ph.length!=NH)throw 0;S={n:d.n.map(p=>({x:+p.x,y:+p.y,p:+p.p||1,w:(p.w||[]).map(q=>({x:+q.x,y:+q.y})),pw:(p.pw||[]).map(Number)})),v:d.v.map(Number),vw:Array.isArray(d.vw)&&d.vw.length==NH?d.vw.map(a=>a.map(Number)):def().vw,ph:d.ph.map(Number),mix:+d.mix,mw:Array.isArray(d.mw)?d.mw.map(Number):[]};WT=clamp(+d.wt||0,0,1);$('#wt').value=WT*100;$('#mx').value=S.mix*100;upd()}catch{dlg('<h3>Could not load<\/h3><p>This file is not a Waveform Lab design. Your current design is unchanged.<\/p>')}fi.value=''};\n$('#br').onclick=()=>{S=def();WT=0;$('#wt').value=0;$('#mx').value=50;upd()};\nconst opt=(id,a,d)=>`<select id=\"${id}\">${a.map(v=>`<option${v==d?' selected':''}>${v}<\/option>`).join('')}<\/select>`;\nfunction wavBlob(a,sr,bits){const n=a.length,by=bits/8,L=n*by,d=new DataView(new ArrayBuffer(44+L)),s=(o,t)=>[...t].forEach((c,i)=>d.setUint8(o+i,c.charCodeAt(0)));\n s(0,'RIFF');d.setUint32(4,36+L,1);s(8,'WAVEfmt ');d.setUint32(16,16,1);d.setUint16(20,bits==32?3:1,1);d.setUint16(22,1,1);d.setUint32(24,sr,1);d.setUint32(28,sr*by,1);d.setUint16(32,by,1);d.setUint16(34,bits,1);s(36,'data');d.setUint32(40,L,1);\n for(let i=0;i<n;i++){const v=a[i],o=44+i*by;if(bits==32)d.setFloat32(o,v,1);else if(bits==16)d.setInt16(o,Math.round(v*32767),1);else{const q=Math.round(v*8388607);d.setUint8(o,q&255);d.setUint8(o+1,(q>>8)&255);d.setUint8(o+2,(q>>16)&255)}}\n return new Uint8Array(d.buffer)}\nconst frame=(t,n)=>{const keep=E;E=eff(t);const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=clamp(out(i/n),-1,1);E=keep;return a};\nfunction zip(files){const te=new TextEncoder(),T=new Uint32Array(256).map((_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0}),crc=u=>{let c=~0;for(const b of u)c=T[(c^b)&255]^(c>>>8);return~c>>>0},P=[],C=[];let off=0;\n files.forEach(([name,u])=>{const nm=te.encode(name),c=crc(u),h=new DataView(new ArrayBuffer(30)),e=new DataView(new ArrayBuffer(46));\n  h.setUint32(0,0x04034b50,1);h.setUint16(4,20,1);h.setUint32(14,c,1);h.setUint32(18,u.length,1);h.setUint32(22,u.length,1);h.setUint16(26,nm.length,1);P.push(h,nm,u);\n  e.setUint32(0,0x02014b50,1);e.setUint16(4,20,1);e.setUint16(6,20,1);e.setUint32(16,c,1);e.setUint32(20,u.length,1);e.setUint32(24,u.length,1);e.setUint16(28,nm.length,1);e.setUint32(42,off,1);C.push(e,nm);off+=30+nm.length+u.length});\n const r=new DataView(new ArrayBuffer(22));r.setUint32(0,0x06054b50,1);r.setUint16(8,files.length,1);r.setUint16(10,files.length,1);r.setUint32(12,C.reduce((a,x)=>a+x.byteLength,0),1);r.setUint32(16,off,1);\n return new Blob([...P,...C,r],{type:'application/zip'})}\n$('#be').onclick=()=>{dlg(`<h3>Export<\/h3><p>Saves the Output waveform as mono WAV.<\/p><label>Mode <select id=\"em\"><option value=\"s\">Single cycle at the W.T position<\/option><option value=\"j\">Wavetable, one file<\/option><option value=\"z\">Wavetable, numbered files (ZIP)<\/option><\/select><\/label><label>Frames (wavetable) ${opt('ef',[2,4,8,16,32,64,128],16)}<\/label><label>Samples per cycle ${opt('es',[64,128,256,512,1024,2048,4096,8192,16384,32768],2048)}<\/label><label>Sample rate ${opt('er',['44100','48000','96000'],'44100')}<\/label><label>Bit depth ${opt('eb',['16','24','32'],'16')}<\/label><button class=\"b on\" id=\"go\">Download<\/button>`);\n $('#go').onclick=()=>{const n=+$('#es').value,sr=+$('#er').value,bits=+$('#eb').value,m=$('#em').value,F=+$('#ef').value,W=a=>new Blob([wavBlob(a,sr,bits)],{type:'audio/wav'});\n  if(m=='s')sv(W(frame(WT,n)),`waveform_${n}.wav`);\n  else{const fr=Array.from({length:F},(_,f)=>frame(f/(F-1),n));\n   if(m=='j'){const a=new Float32Array(F*n);fr.forEach((x,f)=>a.set(x,f*n));sv(W(a),`wavetable_${F}x${n}.wav`)}\n   else sv(zip(fr.map((x,f)=>[`Wavetable_${String(f+1).padStart(3,'0')}.wav`,wavBlob(x,sr,bits)])),'Wavetable.zip')}}};\n/* ---- boot ---- */\nconst ro=new ResizeObserver(()=>{fit(A);fit(B);fit(C);redraw()});ro.observe(A.c);ro.observe(B.c);ro.observe(C.c);\nkeys();E=eff(WT);fill();fit(A);fit(B);fit(C);redraw();\n<\/script><script>\n/* Waveform Lab inside THREE PENNY TAPROOM: Esc hands control back to the game (unless the Help/Export dialog is open, where Esc just closes the dialog), and any tap re-focuses this frame so the keyboard keeps playing notes. */\naddEventListener('keydown',function(e){if(e.key!=='Escape')return;var d=document.getElementById('dl');if(d&&d.open)return;try{parent.postMessage({waveformLab:'close'},'*')}catch(x){}},true);\naddEventListener('pointerdown',function(){try{window.focus()}catch(x){}},true);\n<\/script>\n<\/body><\/html>\n";
+let waveformLabOverlayEl = null, waveformLabOverlayFrame = null;
+let waveformLabReturnState = 'play';
+let waveformLabHistoryPushed = false; // mirrors songMakerHistoryPushed -- see openWaveformLabApp()/closeWaveformLabApp()
+
+function createWaveformLabOverlay() {
+  const style = document.createElement('style');
+  style.textContent = `
+    #waveformLabApp {
+      position: fixed; inset: 0; z-index: 1000;
+      background: #000;
+      display: none; flex-direction: column;
+      box-sizing: border-box;
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+    #waveformLabApp.open { display: flex; }
+    #waveformLabApp .wl-bar {
+      flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 8px 14px;
+      background: linear-gradient(#1b1e29, #0b0d14);
+      border-bottom: 2px solid #6f8cff;
+      padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    }
+    #waveformLabApp .wl-title {
+      color: #e8e9ef; font: bold 14px monospace; letter-spacing: 0.5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #waveformLabApp .wl-close {
+      flex: 0 0 auto; cursor: pointer;
+      background: rgba(111,140,255,0.16);
+      border: 1.5px solid rgba(111,140,255,0.9);
+      color: #e8e9ef; border-radius: 8px;
+      padding: 7px 16px; font: bold 13px monospace; white-space: nowrap;
+      -webkit-user-select: none; user-select: none;
+    }
+    #waveformLabApp .wl-close:active { background: rgba(111,140,255,0.45); }
+    #waveformLabApp iframe {
+      flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #000;
+    }
+    @media (max-height: 480px) {
+      #waveformLabApp .wl-bar { padding: 4px 12px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); }
+      #waveformLabApp .wl-title { font-size: 12px; }
+      #waveformLabApp .wl-close { padding: 4px 12px; font-size: 12px; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  waveformLabOverlayEl = document.createElement('div');
+  waveformLabOverlayEl.id = 'waveformLabApp';
+
+  const bar = document.createElement('div');
+  bar.className = 'wl-bar';
+  const title = document.createElement('div');
+  title.className = 'wl-title';
+  title.textContent = 'WAVEFORM LAB — THREE PENNY TAPROOM';
+  const closeBtn = document.createElement('div');
+  closeBtn.className = 'wl-close';
+  closeBtn.textContent = '← BACK TO THE TAPROOM';
+  bindTap(closeBtn, closeWaveformLabApp);
+  bar.appendChild(title);
+  bar.appendChild(closeBtn);
+
+  waveformLabOverlayFrame = document.createElement('iframe');
+  waveformLabOverlayFrame.setAttribute('allow', 'autoplay');
+
+  waveformLabOverlayEl.appendChild(bar);
+  waveformLabOverlayEl.appendChild(waveformLabOverlayFrame);
+  document.body.appendChild(waveformLabOverlayEl);
+
+  // [Esc] pressed while the iframe itself has keyboard focus never reaches this page's keydown
+  // handler, so the app posts a message instead (see the script appended to WAVEFORM_LAB_HTML).
+  window.addEventListener('message', (e) => {
+    if (!waveformLabOverlayFrame || e.source !== waveformLabOverlayFrame.contentWindow) return;
+    if (e.data && e.data.waveformLab === 'close' && state === 'waveformLabApp') closeWaveformLabApp();
+  });
+}
+createWaveformLabOverlay();
+
+// Opens the Waveform Lab overlay and switches state to 'waveformLabApp'. Called from
+// MINIGAME_ACTIONS.waveformlab (E on the synth stand in THREE PENNY TAPROOM, or tapping its floating sign).
+function openWaveformLabApp() {
+  waveformLabReturnState = state;
+  waveformLabOverlayFrame.srcdoc = WAVEFORM_LAB_HTML;
+  waveformLabOverlayEl.classList.add('open');
+  state = 'waveformLabApp';
+  waveformLabOverlayFrame.addEventListener('load', () => {
+    try { waveformLabOverlayFrame.contentWindow.focus(); } catch (e) { /* a tap will focus it */ }
+  }, { once: true });
+  // Same throwaway-history-entry trick as openSongMakerApp() etc., so the browser/OS back gesture
+  // closes the overlay instead of leaving the game.
+  history.pushState({ waveformLabApp: true }, '');
+  waveformLabHistoryPushed = true;
+}
+
+// Tears the iframe back down (which also stops the synth and its audio; the design is not kept unless the player used the app's
+// own Save button) and returns to the taproom floor. fromPopState: true when the browser's back button already consumed the
+// history entry, so history.back() must not be called again.
+function closeWaveformLabApp(fromPopState) {
+  waveformLabOverlayEl.classList.remove('open');
+  waveformLabOverlayFrame.removeAttribute('srcdoc');
+  waveformLabOverlayFrame.src = 'about:blank';
+  reclaimGameFocus(waveformLabOverlayFrame);
+  state = waveformLabReturnState;
+  if (!fromPopState && waveformLabHistoryPushed) {
+    waveformLabHistoryPushed = false;
+    history.back();
+  } else {
+    waveformLabHistoryPushed = false;
+  }
+}
+
 // ---------------------------------------------------------------- SONG MAKER overlay (MONTPELIER, POSITIVE PIE)
 // SONG MAKER -- a paint-a-song step sequencer: tap or drag to paint notes on an 8-row melody grid (major / pentatonic /
 // minor / blues) with kick / snare / hat rows underneath, six instruments (piano, synth, marimba, bell, organ, chip),
@@ -32364,6 +33142,8 @@ window.addEventListener('popstate', () => {
     closePolyToggleApp(true);
   } else if (state === 'songMakerApp') {
     closeSongMakerApp(true);
+  } else if (state === 'waveformLabApp') {
+    closeWaveformLabApp(true);
   } else if (state === 'spectrogramApp') {
     closeSpectrogramApp(true);
   } else if (state === 'tareWeightApp') {
@@ -32398,7 +33178,7 @@ canvas.addEventListener('pointerdown', (e) => {
     const vx = (e.clientX - rect.left) * (canvas.width / rect.width);
     const vy = (e.clientY - rect.top) * (canvas.height / rect.height);
     handleStuTap(vx, vy);
-  } else if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
+  } else if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'waveformLabApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
     // The DOM overlay sits on top of (and outside) the canvas while an
     // instrument/the chess app/the beat bot/the organ/mini golf/the
     // blackbook/Gator Grooves/Vinyl Snake/Bayou Break Station/Gator Jam
@@ -33035,6 +33815,10 @@ function update(dt) {
     // DOM overlay owns input; its own back button and [Esc] close it, and the on-screen [X]
     // touch button still works via buyPressed.
     if (buyPressed) closeSongMakerApp();
+  } else if (state === 'waveformLabApp') {
+    // DOM overlay owns input; its own back button and [Esc] close it, and the on-screen [X]
+    // touch button still works via buyPressed.
+    if (buyPressed) closeWaveformLabApp();
   } else if (state === 'spectrogramApp') {
     // DOM overlay owns input; its own back button and [Esc] close it, and the on-screen [X]
     // touch button still works via buyPressed.
@@ -35615,6 +36399,67 @@ function drawMinigameSongMaker(wx, wy, time, seed, label) {
   return { cx, cy, hw: W / 2 + 14, hh: H / 2 + 34 };
 }
 
+// Alternate mini-game marker used when a map entry sets `icon: 'waveformlab'` (WAVEFORM LAB, the wavetable synth designer on the
+// synth stand inside THREE PENNY TAPROOM in MONTPELIER) -- same bob/label/hitbox contract as drawMinigameSongMaker() above. Drawn
+// as a little floating dark plate on a thin post showing a blue sine that slowly morphs into a saw under a pink harmonic trace
+// and a thick white "output" line, so it reads as "come shape a sound." `time` is in seconds.
+function drawMinigameWaveformLab(wx, wy, time, seed, label) {
+  const s = MINIGAME_OBJECT_SCALE;
+  const bob = Math.sin(time * 3 + seed) * 3;
+  const W = 40 * s, H = 30 * s;
+  const cx = wx, cy = wy - 48 + bob;
+  const BLU = '#6f8cff', PNK = '#ff6fb0';
+  ctx.save();
+
+  // thin post connecting the plate down to the floor
+  ctx.strokeStyle = '#14161f';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(wx, cy + H / 2);
+  ctx.lineTo(wx, wy - 14);
+  ctx.stroke();
+
+  // dark plate with a bright blue rim
+  ctx.fillStyle = '#1b1e29';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(cx - W / 2, cy - H / 2, W, H, 4 * s); else ctx.rect(cx - W / 2, cy - H / 2, W, H);
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = BLU;
+  ctx.stroke();
+
+  // zero line + three traces clipped to the plate: drawn (blue), harmonics (pink), output (white)
+  const x0 = cx - W / 2 + 4 * s, x1 = cx + W / 2 - 4 * s, mid = cy, amp = H / 2 - 6 * s;
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x0, mid); ctx.lineTo(x1, mid); ctx.stroke();
+  const morph = 0.5 + 0.5 * Math.sin(time * 1.1 + seed);
+  const trace = (fn, col, lw) => {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24, y = mid - fn(u) * amp;
+      if (i) ctx.lineTo(x0 + u * (x1 - x0), y); else ctx.moveTo(x0 + u * (x1 - x0), y);
+    }
+    ctx.stroke();
+  };
+  const sine = (u) => Math.sin((u * 2 + time * 0.6) * Math.PI * 2);
+  const saw = (u) => { const q = u * 2 + time * 0.6; return 2 * (q - Math.floor(q)) - 1; };
+  const harm = (u) => (Math.sin((u * 2 + time * 0.6) * Math.PI * 2) + 0.5 * Math.sin((u * 4 + time * 1.2) * Math.PI * 2)) / 1.5;
+  trace(harm, PNK, 1.2 * s);
+  trace((u) => sine(u) * (1 - morph) + saw(u) * morph, BLU, 1.2 * s);
+  trace((u) => (sine(u) * (1 - morph) + saw(u) * morph + harm(u)) / 2, '#f4f4fa', 1.8 * s);
+
+  // floating label -- flashes between the label and the tap hint
+  const flashOnLabel = Math.floor(time / 1.4) % 2 === 0;
+  ctx.fillStyle = BLU;
+  ctx.font = `bold ${Math.round(9 * s)}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillText(flashOnLabel ? (label || 'MINI-GAME') : 'TAP TO OPEN', cx, cy - H / 2 - 10 * s);
+  ctx.restore();
+
+  return { cx, cy, hw: W / 2 + 14, hh: H / 2 + 34 };
+}
+
 // Alternate mini-game marker used when a map entry sets `icon: 'spectrogram'` (SPECTROGRAM, the live frequency-over-time
 // display on the floor of HUNGER MOUNTAIN CO-OP in MONTPELIER) -- same bob/label/hitbox contract as drawMinigameSongMaker()
 // above. Drawn as a little floating dark plate on a thin post showing a scrolling heat-map (dark blue -> red -> yellow ->
@@ -36415,7 +37260,7 @@ function render(time) {
     drawSplash();
     return;
   }
-  if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'characterIntro' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
+  if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'characterIntro' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'waveformLabApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
     // Same reasoning as the labApp overlay: a DOM element (the <video>,
     // see createCharacterIntroOverlay(), the chess <iframe>, see
     // createChessOverlay(), the beat bot <iframe>, see
@@ -36604,6 +37449,8 @@ function render(time) {
         ? drawMinigamePolyToggle(wx, wy, time, seed, mg.label)
         : mg.icon === 'songmaker'
         ? drawMinigameSongMaker(wx, wy, time, seed, mg.label)
+        : mg.icon === 'waveformlab'
+        ? drawMinigameWaveformLab(wx, wy, time, seed, mg.label)
         : mg.icon === 'spectrogram'
         ? drawMinigameSpectrogram(wx, wy, time, seed, mg.label)
         : mg.icon === 'tareweight'
@@ -36620,6 +37467,8 @@ function render(time) {
         ? drawMinigameWaffleStack(wx, wy, time, seed, mg.label)
         : mg.icon === 'mugslide'
         ? drawMinigameMugSlide(wx, wy, time, seed, mg.label)
+        : mg.icon === 'ringmoose'
+        ? drawMinigameRingMoose(wx, wy, time, seed, mg.label)
         : mg.icon === 'skatebillboard'
         ? drawMinigameSkateBillboard(wx, wy, time, seed, mg.label)
         : drawMinigameArcadeSign(wx, wy, time, seed, mg.label);
@@ -41372,7 +42221,7 @@ function drawSarduccisInterior(time) {
 // round pub tables with candles, skis + a snowshoe on the wall and snow falling past the window.
 // Static art is painted once into a cached canvas by paintTaproomInterior(); drawTaproomInterior() blits it, then animates the
 // fire, kettle steam, string lights, neon, window snow and candle flames.
-// Tile map (14x10, TILE = 32): back-wall row 1 solid; firewood (1,2); wood stove (2,2); BARTENDER (11,2) behind the bar = row 3
+// Tile map (14x10, TILE = 32): back-wall row 1 solid; firewood (1,2); wood stove (2,2); WAVEFORM LAB synth stand (5,2); BARTENDER (11,2) behind the bar = row 3
 // cols 9-12; stools (9,4)(11,4); settle bench (1,4)(1,5); booth (12,6)(12,7); pub tables (3,5)(3,8)(10,7). Exit = (6,9).
 const TAP_TABLES = [[3, 5], [3, 8], [10, 7]];
 function tapSwagY(x) {
@@ -41509,6 +42358,26 @@ function paintTaproomInterior(c) {
   ['#c0392b', '#2f8f5a', '#d9a441', '#2c6fb0', '#e8e0cc'].forEach((col, k) => { const hx = 303 + k * 10; c.fillStyle = '#9a9aa0'; c.fillRect(hx + 1, 82, 2, 6); c.fillStyle = col; c.fillRect(hx, 72, 4, 11); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(hx + 0.5, 73, 1, 8); });
   for (const gx of [368, 380]) { c.fillStyle = '#d9902a'; c.fillRect(gx, 89, 6, 9); c.fillStyle = '#f4ecd2'; c.fillRect(gx, 87, 6, 3); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(gx + 1, 89, 1, 8); }
   c.fillStyle = '#b8863a'; c.beginPath(); c.ellipse(402, 96, 9, 3.5, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#e0b45a'; for (let k = 0; k < 5; k++) c.fillRect(397 + k * 2.4, 93 + (k % 2), 1.6, 1.6);
+  // ---- WAVEFORM LAB synth stand (5,2): a little keyboard synth on a steel stand against the back wall (its scope screen is live)
+  {
+    const sx0 = 5 * T, sy0 = 2 * T;
+    c.fillStyle = 'rgba(0,0,0,0.30)'; c.beginPath(); c.ellipse(sx0 + 16, sy0 + 31, 14, 3.5, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#17171b'; c.lineWidth = 2; c.beginPath();
+    c.moveTo(sx0 + 6, sy0 + 21); c.lineTo(sx0 + 3, sy0 + 31); c.moveTo(sx0 + 26, sy0 + 21); c.lineTo(sx0 + 29, sy0 + 31);
+    c.moveTo(sx0 + 5, sy0 + 26); c.lineTo(sx0 + 27, sy0 + 26); c.stroke();
+    c.fillStyle = '#26232d'; c.fillRect(sx0 + 1, sy0 + 5, 30, 18);
+    c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(sx0 + 1, sy0 + 5, 30, 1);
+    c.fillStyle = '#6a4a2a'; c.fillRect(sx0 + 0, sy0 + 6, 1, 17); c.fillRect(sx0 + 31, sy0 + 6, 1, 17);          // wood cheeks
+    c.fillStyle = '#15141a'; c.fillRect(sx0 + 2, sy0 + 6, 28, 9);                                                     // control panel
+    c.fillStyle = '#6f8cff'; c.fillRect(sx0 + 3, sy0 + 7, 16, 7); c.fillStyle = '#05080c'; c.fillRect(sx0 + 4, sy0 + 8, 14, 5);   // screen bezel + glass
+    for (const [kx, kc] of [[22, '#ff6fb0'], [26, '#e6c34a'], [29, '#6f8cff']]) {
+      c.fillStyle = '#0a0a0d'; c.beginPath(); c.arc(sx0 + kx, sy0 + 10.5, 1.8, 0, Math.PI * 2); c.fill();
+      c.fillStyle = kc; c.fillRect(sx0 + kx - 0.4, sy0 + 8.8, 0.8, 1.6);
+    }
+    c.fillStyle = '#ece6d2'; c.fillRect(sx0 + 2, sy0 + 16, 28, 6);                                                    // keys
+    c.fillStyle = 'rgba(0,0,0,0.45)'; for (let k = 1; k < 8; k++) c.fillRect(sx0 + 2 + k * 3.5, sy0 + 16, 0.7, 6);
+    c.fillStyle = '#17161a'; for (const k of [1, 2, 4, 5, 6]) c.fillRect(sx0 + 2 + k * 3.5 - 1, sy0 + 16, 2, 3.6);
+  }
   // ---- three-pennies medallion in the floor
   c.fillStyle = '#2a1a10'; c.beginPath(); c.ellipse(224, 152, 31, 13, 0, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#85582f'; c.beginPath(); c.ellipse(224, 152, 28, 11, 0, 0, Math.PI * 2); c.fill();
@@ -41614,6 +42483,19 @@ function drawTaproomInterior(time) {
   ctx.fillRect(160, 18, 6, 6); ctx.fillRect(166, 19, 2, 4); ctx.fillStyle = 'rgba(255,245,210,' + nf.toFixed(2) + ')'; ctx.fillRect(160, 17, 6, 2);
   const ng = ctx.createRadialGradient(167, 25, 4, 167, 25, 36); ng.addColorStop(0, 'rgba(255,170,60,' + (0.14 * nf).toFixed(3) + ')'); ng.addColorStop(1, 'rgba(255,170,60,0)');
   ctx.fillStyle = ng; ctx.fillRect(130, 0, 74, 62);
+  // ---- WAVEFORM LAB synth screen: a green scope trace that slowly morphs sine -> saw -> sine, plus a blinking record LED
+  {
+    const x0 = 5 * TILE + 4, y0 = 2 * TILE + 8, w = 14, h = 5, m = 0.5 + 0.5 * Math.sin(time * 0.9);
+    ctx.fillStyle = '#071410'; ctx.fillRect(x0, y0, w, h);
+    ctx.strokeStyle = '#5dff9a'; ctx.lineWidth = 0.9; ctx.beginPath();
+    for (let i = 0; i <= w; i++) {
+      const u = i / w * 2 + time * 0.7, ph = u - Math.floor(u), v = Math.sin(u * Math.PI * 2) * (1 - m) + (2 * ph - 1) * m, y = y0 + h / 2 - v * (h / 2 - 0.8);
+      if (i) ctx.lineTo(x0 + i, y); else ctx.moveTo(x0 + i, y);
+    }
+    ctx.stroke();
+    const gl = ctx.createRadialGradient(x0 + 7, y0 + 3, 1, x0 + 7, y0 + 3, 16); gl.addColorStop(0, 'rgba(93,255,154,0.16)'); gl.addColorStop(1, 'rgba(93,255,154,0)');
+    ctx.fillStyle = gl; ctx.fillRect(x0 - 10, y0 - 12, 34, 40);
+  }
   // ---- snow drifting past the window
   ctx.save(); ctx.beginPath(); ctx.rect(6, 88, 20, 80); ctx.clip();
   for (let i = 0; i < 16; i++) {
