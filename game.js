@@ -1252,6 +1252,27 @@ const WINOOSKI_OUTDOOR_JUNK = [
     reply: "A little dusty and a lot of history. Not the record you're after." },
 ];
 
+// MONTPELIER OUTDOOR crates, paired 1:1 with the c.montSeed values set in makeMontpelier(). Seven are pure junk;
+// the eighth holds one of the level's hunted records (`record: 'montDrums'`) and is moved around the exterior
+// crates each new game by shuffleRecordCrates(). Seeds go with the crate, not the spot, so each blurb stays put
+// on its crate however the record shuffles.
+const MONTPELIER_OUTDOOR_JUNK = [
+  { line: "A crate at the foot of Hubbard Park: trail-run mixtapes, field recordings of wind in the pines and one very enthusiastic hiker narrating the view from the tower.",
+    reply: "Fresh air, not fresh samples. Not the record you're hunting for." },
+  { line: "Campaign jingles and legislative-session bootlegs on 45, abandoned at the edge of the capitol lawn. Half of the B-sides are just roll-call votes.",
+    reply: "Strictly bipartisan filler. Not what you're digging for." },
+  { line: "Waterlogged LPs from the North Branch bank: the sleeves have swelled and curled like maple leaves, and every label smells faintly of creek.",
+    reply: "Damp but charming. Not the record you're after." },
+  { line: "A hill-farm crate: fiddle tunes, contra dance callers and a sugaring-season album with a surprisingly funky sap-bucket rhythm.",
+    reply: "Sweet, but not the sample you need." },
+  { line: "Riverfront bike-path crate: busker demos, burned CDs and a 12-inch that has a bike bell on every single track.",
+    reply: "Ding ding. Not the record you're hunting for." },
+  { line: "Under the Elm Street bridge: basement-show tapes and photocopied zines, each stamped with a hand-drawn Montpelier skyline.",
+    reply: "Pure DIY spirit. Not what you came for, though." },
+  { line: "A farmers-market crate of local-radio promos and fundraiser comps. One track is just somebody reading the weather forecast over a drum machine.",
+    reply: "Cloudy with a chance of filler. Not the record you want." },
+];
+
 // THE SOUL SHACK's two themed dig crates -- same 1:1 pairing via
 // c.soulShackSeed as NECTARS_JUNK/HENRYS_JUNK/TRUTHLAB_JUNK/STREISAND_JUNK
 // above. The Soul Shack is a metaphysical store (gems, crystals, incense,
@@ -1431,6 +1452,50 @@ const WINOOSKI_NEWS = [
     body: 'Witnesses called it the most orderly moment in the history of the circle. The lead goose, asked if it would do it again, did not blink.' },
   { headline: 'ROTARY RECORD ANNOUNCES IT IS, ONCE AGAIN, OUT OF ACTUAL NEWS',
     body: 'Editors confirm today\'s front page was filled entirely with one lap around the circle, one river observation, and a strong opinion about the bridge.' },
+];
+
+// Fake front-page stories for MONTPELIER's newsstands -- same Onion-style silliness as the other four sets, re-themed
+// around the smallest state capital in the country: the gold dome, the State House lawn, Main Street and its shops,
+// the Winooski River and the North Branch, the footbridges, and Hubbard Park's stone tower up on the hill. Keep these
+// harmless and generic, no real people, same as the rest.
+const MONTPELIER_NEWS_PAPER = 'THE GOLD DOME DISPATCH';
+const MONTPELIER_NEWS = [
+  { headline: 'MONTPELIER CELEBRATES BEING THE SMALLEST STATE CAPITAL, SAYS IT IS "THE RIGHT SIZE, ACTUALLY"',
+    body: 'Residents gathered on the State House lawn to confirm that the whole capital fits comfortably in one afternoon. A spokesperson added that the city is "small the way a good sandwich is small."' },
+  { headline: 'GOLD DOME STILL SHINY, CONFIRMS PERSON WHO LOOKED UP',
+    body: 'The dome reportedly reflected the sun "in a very dome-like way" for most of the morning. The statue on top declined to comment but was seen holding its pose.' },
+  { headline: 'STATE HOUSE TOUR GUIDE ASKED "IS THIS THE WHOLE STATE HOUSE?" FOR THE ELEVENTH TIME THIS WEEK',
+    body: 'The guide confirmed that it is, in fact, the whole thing, and that it is "a very good one." The visitor said the portico alone was worth the drive.' },
+  { headline: 'CAPITOL GROUNDS LINE MOVES AT "LEGISLATIVE SPEED," CUSTOMERS REPORT',
+    body: 'Regulars say the wait is "long, but everyone is very polite about it." One patron was seen consulting a calendar before ordering a croissant.' },
+  { headline: 'DOWNTOWN PARKING SPACE FOUND ON MAIN STREET, NEIGHBORS ASKED TO KEEP IT QUIET',
+    body: 'Witnesses describe the spot as "right there, in plain sight, empty." A passing driver pulled in, turned off the engine, and sat for a full minute just to be sure it was real.' },
+  { headline: 'A BOY\'S WILL CUSTOMER ENTERS FOR "ONE QUICK BOOK," LEAVES WITH THREE AND A BOOKMARK',
+    body: 'Staff say this is "extremely normal and a little bit the point." The bookmark, reached for comment, was just glad to be included.' },
+  { headline: 'BUCH SPIELER RECORDS DIGGER EMERGES AFTER SEVEN HOURS WITH EXACTLY ONE RECORD, "THE RIGHT ONE"',
+    body: 'Onlookers say he looked tired but "strangely proud." The record was in great shape and mostly wanted to go home to the turntable.' },
+  { headline: 'THREE PENNY TAPROOM RING TOSS RESULTS IN "A LOT OF NEAR MISSES," ONE MOOSE HEAD UNBOTHERED',
+    body: 'Players describe the hook as "closer than it looks and farther than it feels." The mounted moose, asked for a score, kept its eyes on the middle distance.' },
+  { headline: 'POSITIVE PIE PATIO DECLARED "ONE SLICE FROM A GOOD NIGHT" BY LOCAL SURVEY',
+    body: 'Nine in ten diners reported "just popping in for a slice," then staying through the first set. The tenth was the bass player.' },
+  { headline: 'HUNGER MOUNTAIN CO-OP SHOPPER SPENDS TWENTY MINUTES AT THE BULK BINS, "FEELS CALM ABOUT IT"',
+    body: 'Staff confirmed the shopper left with exactly one scoop of something and "a much clearer head." The scoop declined to be identified.' },
+  { headline: 'SARDUCCI\'S PASTA SO GOOD THAT A TABLE OF SIX SPEAKS ONLY IN COMPLIMENTS FOR TEN MINUTES',
+    body: 'A server called it "a great problem to have." The table agreed, mostly through eye contact and one long happy sigh.' },
+  { headline: 'CHARLIE-O\'S REGULAR CLAIMS HE HAS "ALWAYS BEEN ON THAT STOOL," NOBODY ARGUES',
+    body: 'Bartenders say the stool is "technically a regular, too." The man was last seen telling the same story, which got a little better each time.' },
+  { headline: 'WINOOSKI RIVER ASKED TO SLOW DOWN AT THE BRIDGE, "JUST BEING A RIVER"',
+    body: 'A footbridge was seen nodding in what witnesses described as "quiet, wooden solidarity." The river had no further comment and kept going.' },
+  { headline: 'NORTH BRANCH VOTED "NICE" BY FOUR OF FIVE RESIDENTS, FIFTH "STILL THINKING ABOUT IT"',
+    body: 'The creek, which runs right through town, accepted the result "gracefully, and mostly downhill." A duck was seen taking notes.' },
+  { headline: 'HUBBARD PARK TOWER CLIMBER REACHES THE TOP, SAYS "YEP, THAT\'S MONTPELIER"',
+    body: 'Witnesses say the view was "all trees, a dome, and one very confident roof." The climber then came back down and had a sandwich.' },
+  { headline: 'LEAF PEEPERS ARRIVE ON THE STATE HOUSE LAWN, TAKE 400 PHOTOS OF THE SAME MAPLE',
+    body: 'The maple, reached for comment, said it was "flattered, honestly." Locals said it looks the same as it did last year, but they took one anyway.' },
+  { headline: 'CROSSWALK AT STATE AND MAIN SO POLITE THAT ALL FOUR CARS STOP AND NOBODY CROSSES',
+    body: 'Drivers waited in friendly silence for nearly a minute. A pedestrian eventually waved from across the street, and everyone agreed that was "a good system."' },
+  { headline: 'GOLD DOME DISPATCH ANNOUNCES IT IS, ONCE AGAIN, OUT OF ACTUAL NEWS',
+    body: 'Editors confirm today\'s front page was filled entirely with one dome observation, one river nod, and a strong opinion about parking.' },
 ];
 
 // ---------------------------------------------------------------- input
@@ -16881,14 +16946,54 @@ function makeMontpelier() {
   for (const y of [4, 10, 16, 21]) { lampAt(ELM_X0 - 1, y); lampAt(ELM_X1 + 1, y); }
   lampAt(19, 12); lampAt(24, 12);
 
+  // --- outdoor dig crates. Eight crates on the open ground of the main map. Seven are junk (montSeed indexes
+  // MONTPELIER_OUTDOOR_JUNK); one holds a hunted record. Which crate holds it is reshuffled every new game
+  // (see _crateKeys + shuffleRecordCrates()). Every spot sits on plain grass with all 8 neighbours walkable
+  // (grass / path / trail), clear of doors, benches, lamps and the JL tribute, so no crate can block a route.
+  const crates = {};
+  const outdoorCrateDefs = [
+    [10, 17, { montSeed: 0 }],              // lawn at the foot of Hubbard Park hill
+    [25, 16, { montSeed: 1 }],              // State House lawn, east of State Street
+    [38, 7,  { montSeed: 2 }],              // Elm Street, beside the North Branch
+    [45, 13, { montSeed: 3 }],              // north-east hills, east of the creek
+    [58, 8,  { record: 'montDrums' }],      // far north-east hills: holds Montpelier Record 1 until shuffled
+    [6, 35,  { montSeed: 4 }],              // riverfront walkway, west end
+    [30, 35, { montSeed: 5 }],              // riverfront walkway, by the Elm Street bridge
+    [56, 35, { montSeed: 6 }],              // riverfront walkway, east end
+  ];
+  const crateKeys = [];
+  for (const [cx, cy, d] of outdoorCrateDefs) {
+    if (at(cx, cy) !== '.') continue;       // safety: only ever drop a crate onto open grass
+    put(cx, cy, 'c');
+    crates[key(cx, cy)] = d;
+    crateKeys.push(key(cx, cy));
+  }
+
   const waterTiles = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === '~') waterTiles.push({ x, y });
 
   return {
     id: 'montpelier', world: 'montpelier', w: W, h: H, grid: g, outside: true,
     returnPortal: { x: RETURN_PORTAL_X, y: RETURN_PORTAL_Y },
-    buildings: montBuildings, doors: {}, crates: {}, npcs: [], riverTiles: waterTiles,
-    newsstands: [], minigames: [],
+    buildings: montBuildings, doors: {}, crates, npcs: [], riverTiles: waterTiles,
+    // Tracked so shuffleRecordCrates() can rotate which exterior crate holds the hunted record each new game.
+    _crateKeys: crateKeys,
+    // Six newsstands scattered across MONTPELIER's open grass so one is never far from wherever the player wanders --
+    // Hubbard Park's tower clearing, the State House's east lawn, the west lawn at the foot of the hill, the east bank of
+    // the North Branch beside Main Street, and both ends of the riverfront walkway. Each sits on a plain '.' grass tile
+    // whose full 3x3 neighbourhood is plain grass (no trees, benches, paving, water or buildings), at least 3 tiles
+    // clear of every door, dig crate, bench, lamp, the JL tribute footprint, the return portal and the MONTPELIER road
+    // sign -- verified against the finished grid this function builds. Stories come from MONTPELIER_NEWS (see the
+    // 'newspaper' branch in doInteract()); the sprite is drawn by drawNewsstands() from drawMontpelierDecorations().
+    newsstands: [
+      { id: 'news1', tx: 11, ty: 5 },   // Hubbard Park, just east of the stone tower
+      { id: 'news2', tx: 28, ty: 4 },   // east of the State House dome, between it and Elm Street
+      { id: 'news3', tx: 15, ty: 17 },  // west lawn, foot of Hubbard Park hill, west of State Street
+      { id: 'news4', tx: 44, ty: 21 },  // east bank of the North Branch, just up from Main Street
+      { id: 'news5', tx: 16, ty: 36 },  // riverfront walkway, west side
+      { id: 'news6', tx: 44, ty: 36 },  // riverfront walkway, east of the Elm Street bridge
+    ],
+    minigames: [],
     // Drawing data for drawMontpelierDecorations() -- everything in world pixels.
     montpelier: { dashes, crosswalks, lamps, jl: { x: JL_TILES.x * PX, y: JL_TILES.y * PX, w: JL_TILES.w * PX, h: JL_TILES.h * PX } },
     capitolDoor: { x: CAPITOL_DOOR.x, y: CAPITOL_DOOR.y },   // CAPITOL GROUNDS -> `capitolgrounds` (see the door wiring above `const maps`)
@@ -20586,6 +20691,10 @@ function doInteract() {
       const wj = WINOOSKI_OUTDOOR_JUNK[c.wooSeed % WINOOSKI_OUTDOOR_JUNK.length];
       dialog = { name: 'CRATE', lines: [wj.line, wj.reply], i: 0 };
       state = 'dialog';
+    } else if (c.montSeed !== undefined) {
+      const mtj = MONTPELIER_OUTDOOR_JUNK[c.montSeed % MONTPELIER_OUTDOOR_JUNK.length];
+      dialog = { name: 'CRATE', lines: [mtj.line, mtj.reply], i: 0 };
+      state = 'dialog';
     } else if (c.cbSeed !== undefined) {
       // CB PRINTS: left-hand crate (x < 7) is hip hop, right-hand is reggae
       const cbList = CB_PRINTS_JUNK[target.tx < 7 ? 'hiphop' : 'reggae'];
@@ -20613,15 +20722,17 @@ function doInteract() {
   } else if (target.type === 'newspaper') {
     // each outdoor map carries its own local paper: the swamp gets the
     // Swamp Gazette, the skatepark gets the Kickflip Courier, Winooski gets
-    // the Rotary Record, and every other outdoor map (Burlington) still gets
-    // the Green Mountain Bugle.
+    // the Rotary Record, Montpelier gets the Gold Dome Dispatch, and every
+    // other outdoor map (Burlington) still gets the Green Mountain Bugle.
     const curMap = maps[player.map] || {};
     const paperName = curMap.swamp ? SWAMP_NEWS_PAPER
       : curMap.skatepark ? SKATE_NEWS_PAPER
-      : curMap.winooski ? WINOOSKI_NEWS_PAPER : VERMONT_NEWS_PAPER;
+      : curMap.winooski ? WINOOSKI_NEWS_PAPER
+      : curMap.montpelier ? MONTPELIER_NEWS_PAPER : VERMONT_NEWS_PAPER;
     const stories = curMap.swamp ? SWAMP_NEWS
       : curMap.skatepark ? SKATE_NEWS
-      : curMap.winooski ? WINOOSKI_NEWS : VERMONT_NEWS;
+      : curMap.winooski ? WINOOSKI_NEWS
+      : curMap.montpelier ? MONTPELIER_NEWS : VERMONT_NEWS;
     const story = stories[Math.floor(Math.random() * stories.length)];
     dialog = { name: paperName, lines: [story.headline, story.body], i: 0 };
     state = 'dialog';
@@ -42970,6 +43081,8 @@ function drawMontpelierDecorations(time, map, camX, camY) {
     ctx.fillStyle = '#2a2c32';
     ctx.fillRect(lx - 5, ly - 14, 10, 3);
   }
+  // Newsstands -- same sprite the town/swamp/skatepark/Winooski use; see map.newsstands in makeMontpelier()
+  drawNewsstands();
   // JL FOREVER tribute banner + speakers on the State House lawn
   drawJLTribute(time, mk.jl, camX, camY);
 }
