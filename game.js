@@ -41797,7 +41797,51 @@ function paintPositivePieInterior(c) {
     chair(x + 16, y + 31);
   };
   for (const [tx, ty] of [[2, 5], [4, 5], [9, 5], [11, 5], [3, 8], [10, 8]]) tbl(tx, ty);
-  // ---- welcome mat inside the door
+  // ---- front wall (row 9) with the exit door: terracotta plaster above a dark wood wainscot, and the black glass-paned door
+  // (tile column 6, x 192-224) set flush into it so the door's foot sits exactly on the bottom edge of the room (y = 320)
+  {
+    const fy = 9 * T;
+    // soft wall-foot shadow on the floor just above the wall
+    const fsh = c.createLinearGradient(0, fy - 8, 0, fy); fsh.addColorStop(0, 'rgba(0,0,0,0)'); fsh.addColorStop(1, 'rgba(0,0,0,0.26)');
+    c.fillStyle = fsh; c.fillRect(T, fy - 8, W - 2 * T, 8);
+    // upper terracotta plaster
+    const fwg = c.createLinearGradient(0, fy, 0, fy + 14); fwg.addColorStop(0, '#9c5632'); fwg.addColorStop(1, '#b06a3e');
+    c.fillStyle = fwg; c.fillRect(T, fy, W - 2 * T, 14);
+    for (let i = 0; i < 24; i++) {
+      const r = shHash(2601, i), bx = T + (r % (W - 2 * T - 20)), by = fy + ((r >>> 12) % 8);
+      c.fillStyle = (i % 2) ? 'rgba(240,190,120,0.14)' : 'rgba(90,40,24,0.18)'; c.fillRect(bx, by, 10 + ((r >>> 20) % 18), 3 + (i % 3));
+    }
+    // chair rail + dark wood wainscot + baseboard
+    c.fillStyle = '#3a2114'; c.fillRect(T, fy + 13, W - 2 * T, 4); c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(T, fy + 13, W - 2 * T, 1);
+    c.fillStyle = '#2b1810'; c.fillRect(T, fy + 17, W - 2 * T, T - 17);
+    for (let x = T; x < W - T; x += 8) { c.fillStyle = 'rgba(255,200,140,0.06)'; c.fillRect(x, fy + 17, 3, T - 17); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(x + 7, fy + 17, 1, T - 17); }
+    c.fillStyle = '#17100a'; c.fillRect(T, fy + T - 3, W - 2 * T, 3); c.fillStyle = 'rgba(255,200,140,0.10)'; c.fillRect(T, fy + T - 3, W - 2 * T, 1);
+    // street light spilling in over the mat
+    const dsp = c.createLinearGradient(0, fy - 16, 0, fy); dsp.addColorStop(0, 'rgba(255,225,170,0)'); dsp.addColorStop(1, 'rgba(255,225,170,0.10)');
+    c.fillStyle = dsp; c.fillRect(186, fy - 16, 44, 16);
+    // door frame + lintel (full tile height, bottom edge = room edge)
+    c.fillStyle = '#120b06'; c.fillRect(187, fy, 42, T);
+    c.fillStyle = '#3a2114'; c.fillRect(187, fy, 42, 3); c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(187, fy, 42, 1);
+    // door leaf (black, like the storefront's glass door)
+    c.fillStyle = '#17171b'; c.fillRect(192, fy + 3, 32, T - 3);
+    c.fillStyle = '#26262c'; c.fillRect(192, fy + 3, 2, T - 3); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(222, fy + 3, 2, T - 3);
+    // glass lights onto the night street
+    const gg = c.createLinearGradient(0, fy + 6, 0, fy + 17); gg.addColorStop(0, '#1c2538'); gg.addColorStop(1, '#5d7088');
+    c.fillStyle = '#0a0a0c'; c.fillRect(195, fy + 5, 26, 13);
+    c.fillStyle = gg; c.fillRect(196, fy + 6, 11, 5); c.fillRect(209, fy + 6, 11, 5); c.fillRect(196, fy + 12, 11, 5); c.fillRect(209, fy + 12, 11, 5);
+    c.fillStyle = 'rgba(255,230,170,0.55)'; for (const [sx2, sy2] of [[199, 8], [204, 14], [213, 7], [217, 13]]) c.fillRect(sx2, fy + sy2, 1, 1);
+    c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(196, fy + 6, 11, 1); c.fillRect(209, fy + 6, 11, 1);
+    // lower raised panels
+    for (const px0 of [196, 209]) {
+      c.fillStyle = '#0c0c0e'; c.fillRect(px0, fy + 20, 11, 8); c.fillStyle = '#26262c'; c.fillRect(px0 + 1, fy + 21, 9, 6);
+      c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(px0 + 1, fy + 26, 9, 1);
+    }
+    // brass push bar + threshold flush with the bottom edge
+    c.fillStyle = '#c9a23e'; c.fillRect(194, fy + 15, 14, 2); c.fillStyle = '#7a5a14'; c.fillRect(194, fy + 17, 14, 1);
+    c.fillStyle = '#0a0a0c'; c.fillRect(192, fy + T - 3, 32, 3); c.fillStyle = '#b8863a'; c.fillRect(192, fy + T - 1, 32, 1);
+  }
+  // ---- welcome mat inside the door (centered on the door column, x 192-224)
+  c.fillStyle = 'rgba(0,0,0,0.20)'; c.fillRect(190, 275, 36, 13);
   c.fillStyle = '#6a1f2a'; c.fillRect(190, 274, 36, 12); c.fillStyle = '#ece3cc'; c.fillRect(192, 276, 32, 1.5); c.fillRect(192, 282, 32, 1.5);
   // ---- vignette
   const vg = c.createRadialGradient(W / 2, 170, 120, W / 2, 170, 290);
@@ -42350,7 +42394,7 @@ function drawSarduccisInterior(time) {
 // Static art is painted once into a cached canvas by paintTaproomInterior(); drawTaproomInterior() blits it, then animates the
 // fire, kettle steam, string lights, neon, window snow and candle flames.
 // Tile map (14x10, TILE = 32): back-wall row 1 solid; firewood (1,2); wood stove (2,2); WAVEFORM LAB synth stand (5,2); BARTENDER (11,2) behind the bar = row 3
-// cols 9-12; stools (9,4)(11,4); settle bench (1,4)(1,5); booth (12,6)(12,7); pub tables (3,5)(3,8)(10,7). Exit = (6,9).
+// cols 9-12; stools (9,4)(11,4); settle bench (1,4)(1,5); booth (12,6)(12,7); pub tables (3,5)(3,8)(10,7). Exit = (6,9): a glass-paned wood door set into the front wall (row 9), flush with the room's bottom edge.
 const TAP_TABLES = [[3, 5], [3, 8], [10, 7]];
 function tapSwagY(x) {
   for (const [a, b] of [[34, 150], [150, 290], [290, 414]]) if (x >= a && x <= b) return 10 + 7 * Math.sin(Math.PI * (x - a) / (b - a));
@@ -42563,6 +42607,52 @@ function paintTaproomInterior(c) {
     c.fillStyle = '#7a3a1c'; c.fillRect(x + 21, y + 12, 5, 8); c.fillStyle = '#d8c8a0'; c.fillRect(x + 21, y + 10.5, 5, 2.5);
     c.fillStyle = '#b8863a'; c.beginPath(); c.ellipse(x + 17, y + 18, 5, 2, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#d9c9a0'; c.fillRect(x + 15, y + 8, 3, 4);
+  }
+  // ---- front wall (row 9) with the exit door: brick above a beadboard wainscot, and the glass-paned wood door (tile column 6,
+  // x 192-224) set flush into it so the door's foot sits exactly on the bottom edge of the room (y = 320)
+  {
+    const fy = 9 * T;
+    // soft wall-foot shadow on the floor just above the wall
+    const fsh = c.createLinearGradient(0, fy - 8, 0, fy); fsh.addColorStop(0, 'rgba(0,0,0,0)'); fsh.addColorStop(1, 'rgba(0,0,0,0.26)');
+    c.fillStyle = fsh; c.fillRect(T, fy - 8, W - 2 * T, 8);
+    // upper brick course
+    c.fillStyle = '#3b2a23'; c.fillRect(T, fy, W - 2 * T, 17);
+    for (let row = 0, y = fy; y < fy + 14; y += 6, row++) {
+      for (let x = (row % 2) ? T - 7 : T; x < W - T; x += 14) {
+        const r = shHash(4401 + row, x + 50), bx = Math.max(x, T), bw = Math.min(x + 13, W - T) - bx;
+        if (bw <= 0) continue;
+        c.fillStyle = ['#7d3b2c', '#6a3024', '#8a4533', '#5e2a20', '#73362a'][r % 5]; c.fillRect(bx, y + 1, bw - 1, Math.min(5, fy + 14 - y - 1));
+      }
+    }
+    // chair rail + beadboard wainscot + baseboard
+    c.fillStyle = '#4a3020'; c.fillRect(T, fy + 13, W - 2 * T, 4); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(T, fy + 13, W - 2 * T, 1);
+    c.fillStyle = '#22150e'; c.fillRect(T, fy + 17, W - 2 * T, T - 17);
+    for (let x = T; x < W - T; x += 8) { c.fillStyle = 'rgba(255,200,140,0.06)'; c.fillRect(x, fy + 17, 3, T - 17); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(x + 7, fy + 17, 1, T - 17); }
+    c.fillStyle = '#17110c'; c.fillRect(T, fy + T - 3, W - 2 * T, 3); c.fillStyle = 'rgba(255,200,140,0.10)'; c.fillRect(T, fy + T - 3, W - 2 * T, 1);
+    // cool dusk light spilling in over the mat
+    const dsp = c.createLinearGradient(0, fy - 16, 0, fy); dsp.addColorStop(0, 'rgba(150,175,215,0)'); dsp.addColorStop(1, 'rgba(150,175,215,0.10)');
+    c.fillStyle = dsp; c.fillRect(186, fy - 16, 44, 16);
+    // door frame + lintel (full tile height, bottom edge = room edge)
+    c.fillStyle = '#120b06'; c.fillRect(187, fy, 42, T);
+    c.fillStyle = '#4a3020'; c.fillRect(187, fy, 42, 3); c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(187, fy, 42, 1);
+    // door leaf
+    c.fillStyle = '#5a3418'; c.fillRect(192, fy + 3, 32, T - 3);
+    c.fillStyle = '#6a4020'; c.fillRect(192, fy + 3, 2, T - 3); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(222, fy + 3, 2, T - 3);
+    // four glass lights onto the snowy dusk street
+    const gg = c.createLinearGradient(0, fy + 6, 0, fy + 17); gg.addColorStop(0, '#1f2c4a'); gg.addColorStop(1, '#6a7f9e');
+    c.fillStyle = '#2a1608'; c.fillRect(195, fy + 5, 26, 13);
+    c.fillStyle = gg; c.fillRect(196, fy + 6, 11, 5); c.fillRect(209, fy + 6, 11, 5); c.fillRect(196, fy + 12, 11, 5); c.fillRect(209, fy + 12, 11, 5);
+    c.fillStyle = 'rgba(255,255,255,0.7)'; for (const [sx2, sy2] of [[198, 8], [203, 14], [212, 7], [216, 13], [200, 11], [214, 15]]) c.fillRect(sx2, fy + sy2, 1, 1);
+    c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(196, fy + 6, 11, 1); c.fillRect(209, fy + 6, 11, 1);
+    // lower raised panels
+    for (const px0 of [196, 209]) {
+      c.fillStyle = '#3a2210'; c.fillRect(px0, fy + 20, 11, 8); c.fillStyle = '#6a4020'; c.fillRect(px0 + 1, fy + 21, 9, 6);
+      c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(px0 + 1, fy + 26, 9, 1);
+    }
+    // brass push plate + handle, threshold flush with the bottom edge
+    c.fillStyle = '#c9a23e'; c.fillRect(218, fy + 14, 3, 8); c.fillStyle = '#7a5a14'; c.fillRect(218, fy + 21, 3, 1);
+    c.fillStyle = '#e8c860'; c.beginPath(); c.arc(219.5, fy + 18, 1.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#2a1608'; c.fillRect(192, fy + T - 3, 32, 3); c.fillStyle = '#b8863a'; c.fillRect(192, fy + T - 1, 32, 1);
   }
   // ---- door mat with three copper pennies
   c.fillStyle = '#2a1c10'; c.fillRect(188, 273, 40, 14); c.fillStyle = '#5a4630'; c.fillRect(190, 275, 36, 10);
@@ -42968,6 +43058,48 @@ function paintHungerMountainInterior(c) {
     c.fillStyle = 'rgba(255,230,190,0.25)'; c.beginPath(); c.ellipse(x + 14, y + 12.5, 9, 3.5, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#f2ecd8'; c.fillRect(x + 17, y + 8, 5, 5); c.fillStyle = '#3a2412'; c.fillRect(x + 17.5, y + 8.5, 4, 1.5);
     for (const sx of [-1, 1]) { const stx = x + 16 + sx * 18; c.fillStyle = '#2a190d'; c.fillRect(stx - 1, y + 18, 2, 11); c.fillStyle = '#b3342a'; c.beginPath(); c.ellipse(stx, y + 17, 6, 3, 0, 0, Math.PI * 2); c.fill(); }
+  }
+  // ---- front wall (row 9) with the exit door: barn-board above a green painted wainscot, and the glass-paned wood door (tile
+  // column 6, x 192-224) set flush into it so the door's foot sits exactly on the bottom edge of the room (y = 320)
+  {
+    const fy = 9 * T;
+    // soft wall-foot shadow on the floor just above the wall
+    const fsh = c.createLinearGradient(0, fy - 8, 0, fy); fsh.addColorStop(0, 'rgba(0,0,0,0)'); fsh.addColorStop(1, 'rgba(0,0,0,0.26)');
+    c.fillStyle = fsh; c.fillRect(T, fy - 8, W - 2 * T, 8);
+    // upper barn-board course (matches the back wall)
+    c.fillStyle = '#b48a56'; c.fillRect(T, fy, W - 2 * T, 17);
+    for (let x = T; x < W - T; x += 16) {
+      c.fillStyle = ['#c09660', '#ab834f', '#b78e5a', '#a77f4c'][shHash(3701, x) % 4]; c.fillRect(x, fy, Math.min(15, W - T - x), 17);
+      c.fillStyle = 'rgba(0,0,0,0.24)'; c.fillRect(x + 15, fy, 1, 17);
+    }
+    // chair rail + green painted wainscot + baseboard
+    c.fillStyle = '#4a2e18'; c.fillRect(T, fy + 13, W - 2 * T, 4); c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(T, fy + 13, W - 2 * T, 1);
+    c.fillStyle = '#244a30'; c.fillRect(T, fy + 17, W - 2 * T, T - 17);
+    for (let x = T; x < W - T; x += 8) { c.fillStyle = 'rgba(255,255,255,0.06)'; c.fillRect(x, fy + 17, 3, T - 17); c.fillStyle = 'rgba(0,0,0,0.30)'; c.fillRect(x + 7, fy + 17, 1, T - 17); }
+    c.fillStyle = '#17110c'; c.fillRect(T, fy + T - 3, W - 2 * T, 3); c.fillStyle = 'rgba(255,200,140,0.10)'; c.fillRect(T, fy + T - 3, W - 2 * T, 1);
+    // cool daylight spilling in over the mat
+    const dsp = c.createLinearGradient(0, fy - 16, 0, fy); dsp.addColorStop(0, 'rgba(255,225,170,0)'); dsp.addColorStop(1, 'rgba(255,225,170,0.12)');
+    c.fillStyle = dsp; c.fillRect(186, fy - 16, 44, 16);
+    // door frame + lintel (full tile height, bottom edge = room edge)
+    c.fillStyle = '#120b06'; c.fillRect(187, fy, 42, T);
+    c.fillStyle = '#4a2e18'; c.fillRect(187, fy, 42, 3); c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(187, fy, 42, 1);
+    // door leaf
+    c.fillStyle = '#5a3418'; c.fillRect(192, fy + 3, 32, T - 3);
+    c.fillStyle = '#6a4020'; c.fillRect(192, fy + 3, 2, T - 3); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(222, fy + 3, 2, T - 3);
+    // four glass lights onto the sunny fall street
+    const gg = c.createLinearGradient(0, fy + 6, 0, fy + 17); gg.addColorStop(0, '#8fb6d4'); gg.addColorStop(1, '#e6b46a');
+    c.fillStyle = '#2a1608'; c.fillRect(195, fy + 5, 26, 13);
+    c.fillStyle = gg; c.fillRect(196, fy + 6, 11, 5); c.fillRect(209, fy + 6, 11, 5); c.fillRect(196, fy + 12, 11, 5); c.fillRect(209, fy + 12, 11, 5);
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(196, fy + 6, 11, 1); c.fillRect(209, fy + 6, 11, 1);
+    // lower raised panels
+    for (const px0 of [196, 209]) {
+      c.fillStyle = '#3a2210'; c.fillRect(px0, fy + 20, 11, 8); c.fillStyle = '#6a4020'; c.fillRect(px0 + 1, fy + 21, 9, 6);
+      c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(px0 + 1, fy + 26, 9, 1);
+    }
+    // brass push plate + handle, threshold flush with the bottom edge
+    c.fillStyle = '#c9a23e'; c.fillRect(218, fy + 14, 3, 8); c.fillStyle = '#7a5a14'; c.fillRect(218, fy + 21, 3, 1);
+    c.fillStyle = '#e8c860'; c.beginPath(); c.arc(219.5, fy + 18, 1.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#2a1608'; c.fillRect(192, fy + T - 3, 32, 3); c.fillStyle = '#b8863a'; c.fillRect(192, fy + T - 1, 32, 1);
   }
   // ---- welcome mat inside the door
   c.fillStyle = '#7a5a34'; c.fillRect(190, 274, 36, 12); c.fillStyle = '#2f5a3a'; c.fillRect(192, 276, 32, 1.5); c.fillRect(192, 282, 32, 1.5);
