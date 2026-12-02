@@ -1072,8 +1072,9 @@ const SPEAKING_VOLUMES_JUNK = [
     reply: 'Somebody\'s bargain, but not yours. Keep digging.' },
 ];
 
-// BUCH SPIELER RECORDS' four dig crates (c.bsSeed 0-3, same 1:1 pairing as SPEAKING_VOLUMES_JUNK). Montpelier's hunted records
-// are still placeholders, so these are pure browsing: Vermont-flavored crates, never one of the collectibles.
+// BUCH SPIELER RECORDS' four dig crates. Three are junk (c.bsSeed 0-2, same 1:1 pairing as SPEAKING_VOLUMES_JUNK); the fourth
+// holds the hunted record `montBass` and is shuffled between the four crates each new game (shuffleRecordCrates()). Entry 3 is
+// spare (kept in case a crate is ever added back).
 const BUCH_SPIELER_JUNK = [
   { line: 'A crate of used jazz and soul LPs, sleeves worn white at the edges, price stickers layered like tree rings.',
     reply: 'Gorgeous, but not the one you are after. Keep digging.' },
@@ -1083,6 +1084,79 @@ const BUCH_SPIELER_JUNK = [
     reply: 'Solid stuff. Not the one, though. Keep digging.' },
   { line: 'Punk, hardcore and new wave 45s in paper sleeves, each one stamped with the shop name and a handwritten price.',
     reply: 'Loud, fast and over in two minutes. Keep digging.' },
+];
+
+// CHARLIE-O'S two dig crates (c.coSeed 0 = the junk crate). The other holds Montpelier Record 3 (`record: 'montHorns'`) and
+// is swapped between the two spots each new game by shuffleRecordCrates(). The blurb goes with the crate, not the spot.
+const CHARLIOS_JUNK = [
+  { line: "A beer-stained milk crate of bar-band 45s and live-at-the-dive cassettes, half the sleeves peeled and re-stickered by whoever last played the stage. A fresh coaster is stuck to the top record.",
+    reply: "Sticky, loud and a little bit legendary. Not the record you're digging for, though." },
+];
+
+// THREE PENNY TAPROOM's two dig crates (c.tpSeed 0-1, same 1:1 pairing as BUCH_SPIELER_JUNK). Pure browsing: neither crate ever holds
+// one of the hunted records (Montpelier's records are not in here), just the pub's own bar-top vinyl.
+const TAPROOM_JUNK = [
+  { line: "A milk crate of bluegrass and old-time fiddle LPs the bartender spins when the stove is roaring. The sleeves are warped from woodsmoke, and one has a ring from a mug of hot cider.",
+    reply: "Warm, cozy and very Vermont. Not the record you're digging for, though." },
+  { line: "Open-mic 45s from the Three Penny's Tuesday nights, each sleeve signed in Sharpie by whoever played. A couple are stuck together with maple syrup.",
+    reply: "Heartfelt, sticky and one of a kind. Still not the one. Keep digging." },
+];
+
+// CAPITOL GROUNDS' two dig crates (c.cgSeed 0-1, same 1:1 pairing as TAPROOM_JUNK). Pure browsing: neither crate ever holds one of
+// the hunted records, just the cafe's own take-a-listen vinyl.
+const CAPITOL_GROUNDS_JUNK = [
+  { line: "A wooden crate by the take-a-book shelf, packed with folk and singer-songwriter LPs the regulars have swapped in over the years. Every other sleeve has a coffee ring and a pencilled note: 'good with a maple latte.'",
+    reply: "Gentle, steamy and very Vermont. Not the record you're digging for, though." },
+  { line: "A milk crate of jazz brunch standards and easy-listening 45s the barista spins on slow mornings. A paper cardamom-bun bag is tucked in as a bookmark, still faintly sweet.",
+    reply: "Smooth, flaky and a little buttery. Still not the one. Keep digging." },
+];
+
+// POSITIVE PIE's two dig crates (c.ppSeed 0-1, same 1:1 pairing as CAPITOL_GROUNDS_JUNK). Pure browsing: neither crate ever holds one
+// of the hunted records, just the pizzeria's own back-of-house vinyl from the stage and the jukebox days.
+const POSITIVE_PIE_JUNK = [
+  { line: "A grease-spotted milk crate of live-band 45s left behind by touring acts after stage nights. Every sleeve has a setlist scrawled on it in marker, and one is stuck to a square of pizza box.",
+    reply: "Loud, cheesy and very Montpelier. Not the record you're digging for, though." },
+  { line: "A cardboard flat of pizza-night party records, tarantella 78s, old Italian crooner LPs and a few polka 45s, each dusted with a faint layer of flour from the dough bench.",
+    reply: "Saucy and a little bit floury. Still not the one. Keep digging." },
+];
+
+// HUNGER MOUNTAIN CO-OP's three dig crates (c.hmSeed 0-2, same 1:1 pairing as POSITIVE_PIE_JUNK). Pure browsing: none of the three
+// ever holds one of the hunted records, just the co-op's own community-swap vinyl from the bulletin-board days.
+const HUNGER_MOUNTAIN_JUNK = [
+  { line: "A bushel basket by the bulletin board, full of contra-dance callers' LPs and fiddle-tune 45s. Every sleeve has a tear-off tab stuck to it: 'Third Saturday, Grange Hall, all welcome.'",
+    reply: "Twirly, wholesome and very Vermont. Not the record you're digging for, though." },
+  { line: "A wooden apple crate of folk revival LPs and back-to-the-land records, donated by members who swore they would never part with them. One sleeve is stamped 'Property of the Bulk Aisle' and smells faintly of cinnamon.",
+    reply: "Earthy, crunchy and a little granola. Still not the one. Keep digging." },
+  { line: "A milk crate of farm-report radio transcriptions, maple-sugaring 78s and a few kids' sing-along records, each priced at one hand-lettered 'pay what you can.'",
+    reply: "Sweet, sticky and community-owned. Not the record you're after. Keep digging." },
+];
+
+// SARDUCCI'S' four dig crates. Three are junk (c.srSeed 0-2, same 1:1 pairing as HUNGER_MOUNTAIN_JUNK); the fourth holds the
+// hunted record `montVox` (Montpelier Record 4) and is shuffled between the four crates each new game (shuffleRecordCrates()).
+const SARDUCCIS_JUNK = [
+  { line: "A wooden wine crate by the window, stuffed with old Italian crooner LPs and opera highlights. The sleeves smell faintly of garlic, and one has a red-sauce thumbprint on the cover.",
+    reply: "Velvety, dramatic and a little saucy. Not the record you're digging for, though." },
+  { line: "A cardboard flat of tarantella 45s and accordion records, rubber-banded together with a checkered napkin. Somebody wrote 'for dancing between courses' on the top sleeve.",
+    reply: "Spinny and a little bit cheesy. Still not the one. Keep digging." },
+  { line: "A bread-basket-sized bin of dinner-hour jazz and bossa nova LPs the host spins when the candles come out. A breadstick is tucked in as a bookmark, still a little warm.",
+    reply: "Smooth, golden and very good with pasta. Not what you came for, though. Keep digging." },
+];
+
+// A BOY'S WILL's two dig crates (c.bkSeed 0-1, same 1:1 pairing as TAPROOM_JUNK). Pure browsing: neither crate ever holds one of
+// the hunted records, just vinyl that wandered in with estate-sale book lots.
+const ABOYWILL_JUNK = [
+  { line: "A banana box of spoken-word and poetry LPs that came in with an estate-sale lot of Robert Frost first editions. Somebody's reading voice, pressed in 1962, sleeves smelling faintly of pipe smoke and pine.",
+    reply: "Lovely, but not the record you're digging for. Keep digging." },
+  { line: "A wine crate of old audiobook sets and library-discard story records, each one stamped DISCARD in purple ink and tucked in a brittle paper jacket.",
+    reply: "Great bedtime stories. Still not the one you're after." },
+];
+
+// THE VERMONT STATE HOUSE's two dig crates (Montpelier, LEVEL 5). One is junk (c.shSeed 0) and one holds the hunted record `montLead`
+// (Montpelier Record 5); shuffleRecordCrates() swaps which is which each new game, so the blurb goes with the crate, not the spot.
+// (The exterior crates hold Record 1 montDrums, BUCH SPIELER holds Record 2 montBass, CHARLIE-O'S Record 3 montHorns, SARDUCCI'S Record 4 montVox.)
+const STATE_HOUSE_JUNK = [
+  { line: "A milk crate of Town Meeting Day recordings, protest-song 45s and fiddle-tune LPs that the legislative pages swap between sessions. Half the sleeves are stamped RECEIVED by some committee or other.",
+    reply: "Stirring, a little long-winded, and not the record you're digging for. Keep digging." },
 ];
 
 // CB PRINTS' two dig crates -- one hip hop, one reggae. Which crate holds
@@ -18452,7 +18526,11 @@ const shops = {
   // bronze catamount (9,5), milk cans (1,7), apple crate (12,7), hay bales (12,4)(12,5), pumpkins (12,6);
   // extraTables = the maple-syrup-and-cheddar table (10,7)(11,7); the default counter (row 3, cols 4-9) is the
   // information desk with THE OLD STATESMAN (keeper, (6,2), sprite assets/bernie.png -- see keeperImgs below) behind it. Clear of the door (6,9) and the spawn (6.5,7.5).
-  // No record crates in here yet (Montpelier's records are still placeholders).
+  // DIG CRATES: two, on the open floor in the front corners -- (1,8) south-west, below the milk cans, and (12,8) south-east, below the
+  // apple crate (`crateSpots`). Each is reached from the aisle side only ((2,8) / (11,8)), clear of the door (6,9), the spawn (6.5,7.5)
+  // and the center aisle. One is junk (shSeed 0, see STATE_HOUSE_JUNK) and one holds Montpelier Record 5 (`record: 'montLead'`);
+  // shuffleRecordCrates() swaps which is which each new game. The baked interior would paint over the crate tiles, so
+  // drawStateHouseInterior() redraws them on top (same fix as Golden Hour).
   statehouse: makeShop('statehouse', {
     world: 'montpelier',
     floor: '#ece5d2', plank: '#6f8e78', wallColor: '#6b3f22',
@@ -18460,6 +18538,7 @@ const shops = {
     blockTiles: [[1, 2], [3, 2], [10, 2], [12, 2], [1, 4], [1, 5], [1, 6], [2, 7], [3, 7], [4, 5], [9, 5], [1, 7], [12, 7], [12, 4], [12, 5], [12, 6]],
     extraTables: [[10, 7], [11, 7]],
     keeper: { name: 'THE OLD STATESMAN', shirt: '#2a2a2e', skin: '#e2b48c',
+      foundLine: 'Montpelier Record 5?! That one has been in those crates since the last big budget fight, and not one of us noticed. Take it. It has a lead melody that climbs like a good filibuster -- and, unlike a filibuster, it knows when to stop.',
       lines: [
         'Welcome to the Vermont State House. Let me be clear: this building belongs to you, not to me, and not to anybody with a fat wallet and a fancy lobbyist.',
         'You see that dome out front? Real gold leaf, and the goddess on top is Ceres, goddess of agriculture. Even our statues work for a living.',
@@ -18471,8 +18550,11 @@ const shops = {
         'The bronze catamount is our mascot. The last wild one around here vanished a long time ago, but he is still on guard duty. Which is more than I can say for some people in this business.',
         'Take a jar of maple syrup from the table. Go on. Just do not pour it on the marble! Visiting dignitaries have tried. Do not be a visiting dignitary.',
         'And do not forget the apples by the door. Vermont\'s finest. Healthy food for everybody, that is not a radical idea. It is an apple!',
+        'See those two crates in the front corners? Donated vinyl. Town Meeting recordings, protest songs, the occasional fiddle tune. The pages sort it between sessions. Dig all you want. Just put the sleeves back in committee order.',
+        'Between you and me, one of those crates has something in it that has been waiting a long time for the right digger. I will not say which. Democracy is about participation, my friend. Go participate.',
       ] },
-    crates: [],
+    crateSpots: [[1, 8], [12, 8]],
+    crates: [ { shSeed: 0 }, { record: 'montLead' } ],
   }),
   // A BOY'S WILL -- a small independent bookshop on MONTPELIER's Main Street (N3 block; door on State Street's east
   // sidewalk, see makeMontpelier() + drawMontpelierBookstore()). `world: 'montpelier'` ties it to that level.
@@ -18482,7 +18564,7 @@ const shops = {
   // back-wall row (1..12,1) [bookcases + fireplace x8-9], bookcases down col 1 and col 12 (rows 2-8), book cart (5,2),
   // armchairs (6,3)(11,3)(10,7), loveseat (8,5)(9,5), lamp table (11,7), fern (2,8); extraTables = new-arrivals table
   // (3,5)(4,5); the counter is the checkout desk (row 3, cols 2-4) with the BOOKSELLER (keeper, (3,2)) behind it.
-  // Clear of the door (6,9) and the spawn (6.5,7.5). No record crates in here.
+  // Clear of the door (6,9) and the spawn (6.5,7.5). Two junk-only record crates (bkSeed) at (2,6) and (11,5).
   aboywill: makeShop('aboywill', {
     world: 'montpelier',
     floor: '#7d5532', plank: '#6b4626', wallColor: '#2f4a3b',
@@ -18510,17 +18592,22 @@ const shops = {
         "Take the armchair by the hearth. Just don't wake the cat. She's been asleep since Tuesday and she gets cranky.",
         "New arrivals are on the table in the middle of the room. The cart by my desk is the bargain pile. Treasures, mostly. Some dust.",
         "A good book is cheaper than a plane ticket and the legroom is better.",
-        "Looking for records? Sorry, just books here. But Montpelier is full of music people if you ask around.",
+        "Looking for records? Mostly just books here, though a couple of crates of donated vinyl wandered in with an estate lot. Nothing rare, I'm afraid. Montpelier is full of music people if you ask around.",
       ] },
-    crates: [],
+    // Two junk-only dig crates (c.bkSeed, see ABOYWILL_JUNK) at (2,6) and (11,5): open floor beside the new-arrivals table and
+    // the loveseat, each reachable from at least three sides. None of the hunted records is ever in them, so
+    // shuffleRecordCrates() skips this room.
+    crateSpots: [[2, 6], [11, 5]],
+    crates: [ { bkSeed: 0 }, { bkSeed: 1 } ],
   }),
   // BUCH SPIELER RECORDS -- an independent record store on MONTPELIER's Main Street (N1 block; door at (7, 23), see
   // makeMontpelier() + drawMontpelierRecordStore()). `world: 'montpelier'` ties it to that level. `buchSpieler: true` gets its
   // own interior (drawBuchSpielerInterior), modeled on the store's photo. Solid props are plain tiles the painter dresses up:
   // blockTiles = the whole back-wall row (1..12,1), record browsers (2,5)(3,5) + (9,5)(10,5), 45s crates (3,8)(4,8), tee rack
-  // (10,7)(11,7); the counter is the default row 3 (cols 4-9) with the CLERK at (6,2). Four junk dig crates on the default spots
-  // (1,4)(1,6)(12,4)(12,6) -- Montpelier's records are still placeholders, so none holds a hunted record yet (swap one for
-  // `{ record: 'montDrums' }` etc. when they are real). Clear of the door (6,9) and the spawn (6.5,7.5).
+  // (10,7)(11,7); the counter is the default row 3 (cols 4-9) with the CLERK at (6,2). Four dig crates on the default spots
+  // (1,4)(1,6)(12,4)(12,6): three are junk (bsSeed 0-2) and one holds Montpelier Record 2 (`record: 'montBass'`);
+  // shuffleRecordCrates() moves it between the four each new game. (The exterior holds Record 1, montDrums.) Clear of the
+  // door (6,9) and the spawn (6.5,7.5).
   buchspieler: makeShop('buchspieler', {
     world: 'montpelier',
     floor: '#a07a4e', plank: '#8c6a40', wallColor: '#d9c9a0',
@@ -18530,6 +18617,7 @@ const shops = {
       [2, 5], [3, 5], [9, 5], [10, 5], [3, 8], [4, 8], [10, 7], [11, 7],
     ],
     keeper: { name: 'THE CLERK', shirt: '#f2c81c', skin: '#e2b48c',
+      foundLine: 'Montpelier Record 2?! That one has been buried in the crates since before I started working here. Take it. It is a deep one -- let the bass carry you.',
       lines: [
         'Welcome to Buch Spieler Records. New, used, and everything in between. Dig as long as you like.',
         'Since 1973. That is what the sign says, and the sign is not lying. We have outlasted a few formats and a lot of trends.',
@@ -18537,7 +18625,7 @@ const shops = {
         'Look up. The stained glass was here before most of these records were, and it pulls its weight every single morning.',
         'The tees are on the rack. They are soft. No, they do not run small.',
         'Anything on the turntable is fair game. If you like what you hear, the cover is probably in the window.',
-        'Four crates along the walls, mostly local stuff. Nobody ever finds exactly what they came for, and everybody leaves with something.',
+        'Four crates along the walls, mostly local stuff. One of them has something buried in it that has been waiting a long time for the right digger. I will not say which. Keep digging.',
         'See the glowing piano roll floating out on the floor? That is the RI-COMPOSER. Lay down a few tracks, hit play, and write your own record.',
         'And the glowing target on the other side of the aisle? That is RICO\'S ARSENAL. Nine little games that test your ears, your eyes and your timing, plus Beat Lab if you would rather build a track. Works with the power off, too.',
       ] },
@@ -18552,7 +18640,7 @@ const shops = {
       // -- see drawMinigameRicosArsenal(). See MINIGAME_ACTIONS.ricosarsenal/openRicosArsenalApp().
       { id: 'ricosarsenal', tx: 5, ty: 5, label: "RICO'S ARSENAL", icon: 'ricosarsenal' },
     ],
-    crates: [ { bsSeed: 0 }, { bsSeed: 1 }, { bsSeed: 2 }, { bsSeed: 3 } ],
+    crates: [ { bsSeed: 0 }, { bsSeed: 1 }, { bsSeed: 2 }, { record: 'montBass' } ],
   }),
   // CHARLIE-O'S WORLD FAMOUS -- the classic dark dive bar on MONTPELIER's Main Street (N2 block; door at (13, 23), see
   // makeMontpelier() + drawMontpelierCharlieOs()). `world: 'montpelier'` ties it to that level. `charlios: true` gets its own
@@ -18561,7 +18649,10 @@ const shops = {
   // the painter dresses up: blockTiles = back-wall row (1..12,1), the stage (1..7,2), keg end of the bar (8,2), bar stools
   // (9,4)(11,4), sticker cabinet (1,4)(1,5), booth (12,6)(12,7); extraTables = high-tops (3,6)(10,7). The bar counter is row 3
   // cols 9-12 (tableRange) with the BARTENDER at (11,2); the stage front (row 3, cols 1-7) is walkable. Clear of the door
-  // (6,9) and the spawn (6.5,7.5). No record crates in here.
+  // (6,9) and the spawn (6.5,7.5).
+  // DIG CRATES: two, on the open floor along the side walls -- (1,7) west, below the sticker cabinet, and (12,8) in the south-east
+  // corner, below the booth (`crateSpots`). One is junk (coSeed 0) and one holds Montpelier Record 3 (`record: 'montHorns'`);
+  // shuffleRecordCrates() swaps which is which each new game. (The exterior holds Record 1, montDrums; BUCH SPIELER holds Record 2.)
   // RUN THE TABLE: the pool table in the middle of the floor, tiles (7..9, 5..6) -- all six are solid (blockTiles) and painted by
   // paintCharlieOsInterior(); the center aisle (col 6), the door (6,9) and the spawn (6.5,7.5) stay clear, and the table is reachable
   // from every side (row 7 below, col 6 beside, cols 10-11 on the other side). The floating sign sits on (8,5); `alsoTiles` lets
@@ -18595,7 +18686,8 @@ const shops = {
         "Looking for records? Try the shop up the block. Down here we just play them. Loud.",
         "Pool table's in the middle. Six balls, sixteen shots, no excuses. Run the table and I'll pretend I saw nothing.",
       ] },
-    crates: [],
+    crateSpots: [[1, 7], [12, 8]],
+    crates: [ { coSeed: 0 }, { record: 'montHorns' } ],
   }),
   // CAPITOL GROUNDS -- the cozy coffee shop on MONTPELIER's Main Street (N4 block, the last one before Elm Street; door at
   // (29, 23), see makeMontpelier() + drawMontpelierCapitolGrounds()). `world: 'montpelier'` ties it to that level.
@@ -18606,7 +18698,9 @@ const shops = {
   // (6,2), espresso machine (7,2)(8,2), woodstove (11,2) + wood box (12,2), take-a-book shelf (1,2)(1,3)(1,4), loveseat
   // (12,5)(12,6), armchair (10,6), fern (2,8), floor lamp (12,8); extraTables = cafe tables (3,6)(8,6) + coffee table (11,6).
   // The counter is row 3 cols 3-8 (tableRange) with the BARISTA at (5,2). Clear of the door (6,9) and the spawn (6.5,7.5).
-  // No record crates in here.
+  // Two junk-only dig crates (c.cgSeed, see CAPITOL_GROUNDS_JUNK) at (1,5) and (12,4): (1,5) sits under the take-a-book shelf, reached
+  // from (2,5) and (1,6); (12,4) sits beside the loveseat, reached from (11,4) and (12,3). None of the hunted records is ever in
+  // them, so shuffleRecordCrates() skips this room.
   capitolgrounds: makeShop('capitolgrounds', {
     world: 'montpelier',
     floor: '#b08552', plank: '#9a7140', wallColor: '#8da07e',
@@ -18635,8 +18729,10 @@ const shops = {
         'There is a shelf of books by the door. Take one, leave one. The honor system is alive and well in Vermont. Mostly.',
         'The bulletin board has everything: farmers market, trail work days at Hubbard Park, a lost mitten. Somebody always finds the mitten.',
         'Looking for records? Try Buch Spieler, up Main Street. Take your coffee with you. Just bring back the mug.',
+        'Those two crates of vinyl are the regulars\' donations. Folk, jazz, a lot of coffee rings. Dig all you want, but if you are after something rare, you are in the wrong cafe.',
       ] },
-    crates: [],
+    crateSpots: [[1, 5], [12, 4]],
+    crates: [ { cgSeed: 0 }, { cgSeed: 1 } ],
   }),
   // POSITIVE PIE -- the pizza + live-music joint on MONTPELIER's Main Street (N5 block; door at (50, 23), see makeMontpelier() +
   // drawMontpelierPositivePie()). `world: 'montpelier'` ties it to that level. `positivePie: true` gets its own interior
@@ -18646,7 +18742,11 @@ const shops = {
   // whole back-wall row (1..12,1), tap cooler (1,2)(2,2), register (4,2), brick oven (5,2)(6,2), dough prep bench (7,2), PA speaker (8,2),
   // PA stack (12,2)(12,3); extraTables = dining tables (2,5)(4,5)(9,5)(11,5)(3,8)(10,8). The counter is row 3 cols 2-6 (tableRange) with the PIE
   // MAKER at (3,2). The stage deck (cols 9-11, rows 2-3) is walkable. Clear of the door (6,9) and the spawn (6.5,7.5); the
-  // center aisle (col 6-7, rows 4-8) stays open. No record crates in here.
+  // center aisle (col 6-7, rows 4-8) stays open.
+  // Two junk-only dig crates (c.ppSeed, see POSITIVE_PIE_JUNK) at (1,7) and (12,7): the open strips along the west and east walls
+  // below the dining tables; (1,7) is reached from (1,6), (1,8) and (2,7), (12,7) from (12,6), (12,8) and (11,7), clear of the
+  // door (6,9), the spawn (6.5,7.5) and the center aisle. None of the hunted records is ever in them, so shuffleRecordCrates()
+  // skips this room.
   positivepie: makeShop('positivepie', {
     world: 'montpelier',
     floor: '#6d6558', plank: '#5a5246', wallColor: '#9c5632',
@@ -18680,7 +18780,8 @@ const shops = {
         'Looking for records? Buch Spieler, west end of Main Street. Take a slice for the walk. Do not drip on the vinyl.',
         'Montpelier is the smallest capital in the country and half the legislature eats here. Try not to talk politics near the oven.',
       ] },
-    crates: [],
+    crateSpots: [[1, 7], [12, 7]],
+    crates: [ { ppSeed: 0 }, { ppSeed: 1 } ],
   }),
   // HUNGER MOUNTAIN CO-OP -- the community food co-op on MONTPELIER's Main Street (N6 block, next to POSITIVE PIE; door at (55, 23),
   // see makeMontpelier() + drawMontpelierHungerMountain()). `world: 'montpelier'` ties it to that level. `hungerMountain: true` gets
@@ -18689,8 +18790,12 @@ const shops = {
   // islands, a pantry gondola and a rug with two cafe tables. Solid props are plain tiles the painter dresses up: blockTiles = the
   // whole back-wall row (1..12,1), bulk bins (1..4,2), coolers (5..8,2), Vermont shelf (9,2)(10,2), bread rack (12,2), pantry
   // gondola (9..11,5); extraTables = produce islands (2,5)(3,5)(2,8)(3,8) + cafe tables (9,8)(11,8). The counter is row 3 cols 9-12
-  // (tableRange) with the CLERK at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle stays open. No record
-  // crates in here.
+  // (tableRange) with the CLERK at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle stays open.
+  // Three junk-only dig crates (c.hmSeed, see HUNGER_MOUNTAIN_JUNK) at (1,5), (12,4) and (12,8): (1,5) is on the west strip above the
+  // TARE WEIGHT stand, reached from (1,4) and (1,6); (12,4) is the end of the east strip under the counter, reached from (11,4) and
+  // (12,5); (12,8) is the south-east corner below the SPECTROGRAM kiosk, reached from (12,7). All stay clear of the door (6,9), the
+  // spawn (6.5,7.5), the center aisle and both kiosks' access tiles. None of the hunted records is ever in them, so
+  // shuffleRecordCrates() skips this room.
   hungermountain: makeShop('hungermountain', {
     world: 'montpelier',
     floor: '#a27a4a', plank: '#8a6538', wallColor: '#b48a56',
@@ -18725,7 +18830,8 @@ const shops = {
         'Named for the mountain just outside town. Hike it first, then shop here hungry. Dangerous for a grocery budget.',
         'Looking for records? Buch Spieler, west end of Main Street. Grab an apple for the walk. Do not drip cider on the vinyl.',
       ] },
-    crates: [],
+    crateSpots: [[1, 5], [12, 4], [12, 8]],
+    crates: [ { hmSeed: 0 }, { hmSeed: 1 }, { hmSeed: 2 } ],
   }),
   // SARDUCCI'S -- the Italian restaurant + bar on MONTPELIER's Main Street (N7 block, the last one on the north side, east of
   // HUNGER MOUNTAIN CO-OP; door at (61, 23), see makeMontpelier() + drawMontpelierSarduccis()). `world: 'montpelier'` ties it to
@@ -18733,8 +18839,12 @@ const shops = {
   // wooden windows with vines + twinkle lights, red-clothed tables with slat-back chairs, ceiling fans, a bottle shelf and a host
   // counter. Solid props are plain tiles the painter dresses up: blockTiles = the whole back-wall row (1..12,1), wine rack (1,2)(2,2),
   // fig tree (5,2); extraTables = dining tables (2,5)(4,5)(9,5)(11,5)(3,8)(10,8). The counter is row 3 cols 9-12 (tableRange) with
-  // the HOST at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (col 6-7, rows 4-8) stays open. No record
-  // crates in here.
+  // the HOST at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (col 6-7, rows 4-8) stays open.
+  // DIG CRATES: four, on the open floor strips along the side walls -- (1,4) and (1,7) on the west, (12,5) and (12,8) on the east
+  // (`crateSpots`). Each has all-walkable neighbours on at least one side, and none touches the aisle, the door, the spawn, the
+  // counter, the tables or the POLYTOGGLE tile. Three are junk (srSeed 0-2, see SARDUCCIS_JUNK) and one holds Montpelier Record 4
+  // (`record: 'montVox'`); shuffleRecordCrates() moves it between the four each new game. (Record 1 montDrums is outside, Record 2
+  // montBass is in BUCH SPIELER, Record 3 montHorns is in CHARLIE-O'S.)
   sarduccis: makeShop('sarduccis', {
     world: 'montpelier',
     floor: '#7a4a2e', plank: '#5e3720', wallColor: '#e6c88a',
@@ -18753,6 +18863,7 @@ const shops = {
       { id: 'polytoggle', tx: 7, ty: 3, label: 'POLYTOGGLE', icon: 'polytoggle' },
     ],
     keeper: { x: 11, y: 2, name: 'THE HOST', shirt: '#f2ece0', skin: '#d9a47c',
+      foundLine: 'Montpelier Record 4?! That one has been in the crate by the wall longer than the lasagna recipe has been a secret. Take it. It has a voice that goes with everything on the menu.',
       lines: [
         "Benvenuti to Sarducci's! Table by the window? They are all by the window. It is a very narrow room.",
         'Everything is made from scratch. The lasagna takes all day. The tiramisu takes all night. I do not sleep much.',
@@ -18762,8 +18873,10 @@ const shops = {
         'The little blue plates on the wall were painted by hand in Italy. Do not touch them. Nonna is watching.',
         'Montpelier is the smallest capital in the country and half the legislature eats at the corner table. We bring them extra bread. It helps the debates.',
         'Looking for records? Buch Spieler, west end of Main Street. Take a breadstick for the walk. Do not get marinara on the vinyl.',
+        'Four crates along the walls, two on each side. Old dinner-hour records, mostly. One of them has something buried in it that has been waiting for a good ear. I will not say which. Keep digging.',
       ] },
-    crates: [],
+    crateSpots: [[1, 4], [1, 7], [12, 5], [12, 8]],
+    crates: [ { srSeed: 0 }, { srSeed: 1 }, { srSeed: 2 }, { record: 'montVox' } ],
   }),
   // THREE PENNY TAPROOM -- the cozy Vermont pub on MONTPELIER's Main Street (N0 block, the far-west lot just past the return portal;
   // door at (1, 23), see makeMontpelier() + drawMontpelierTaproom()). `world: 'montpelier'` ties it to that level. `taproom: true` gets
@@ -18771,8 +18884,9 @@ const shops = {
   // dartboard, a chalkboard tap list over the back bar, plaid settle benches and round pub tables. Solid props are plain tiles the
   // painter dresses up: blockTiles = the whole back-wall row (1..12,1), firewood (1,2), wood stove (2,2), settle bench (1,4)(1,5),
   // booth (12,6)(12,7), bar stools (9,4)(11,4); extraTables = pub tables (3,5)(3,8)(10,7). The bar is row 3 cols 9-12 (tableRange) with
-  // the BARTENDER at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (cols 6-7, rows 4-8) stays open. No
-  // record crates in here.
+  // the BARTENDER at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (cols 6-7, rows 4-8) stays open. Two junk-only dig
+  // crates (c.tpSeed, see TAPROOM_JUNK) sit at (1,7) and (12,8), the open floor below the settle bench / booth; both are reachable from
+  // (2,7) and (11,8). None of the hunted records is ever in them, so shuffleRecordCrates() skips this room.
   taproom: makeShop('taproom', {
     world: 'montpelier',
     floor: '#6b4527', plank: '#4e311b', wallColor: '#3b2a23',
@@ -18806,7 +18920,8 @@ const shops = {
         'Looking for records? Buch Spieler is right next door, just east. Go dig. I will hold your stool.',
         'Charlie-O\'s is down the block if you want louder. Down here the loudest thing is the kettle.',
       ] },
-    crates: [],
+    crateSpots: [[1, 7], [12, 8]],
+    crates: [ { tpSeed: 0 }, { tpSeed: 1 } ],
   }),
   // THE MONKEY HOUSE -- bar/restaurant + live-music venue on the Winooski
   // northwest lawn (see makeWinooski()). `monkeyHouse: true` gets its own
@@ -20661,6 +20776,38 @@ function doInteract() {
     } else if (c.bsSeed !== undefined) {
       const bsj = BUCH_SPIELER_JUNK[c.bsSeed % BUCH_SPIELER_JUNK.length];
       dialog = { name: 'CRATE', lines: [bsj.line, bsj.reply], i: 0 };
+      state = 'dialog';
+    } else if (c.coSeed !== undefined) {
+      const coj = CHARLIOS_JUNK[c.coSeed % CHARLIOS_JUNK.length];
+      dialog = { name: 'CRATE', lines: [coj.line, coj.reply], i: 0 };
+      state = 'dialog';
+    } else if (c.tpSeed !== undefined) {
+      const tpj = TAPROOM_JUNK[c.tpSeed % TAPROOM_JUNK.length];
+      dialog = { name: 'CRATE', lines: [tpj.line, tpj.reply], i: 0 };
+      state = 'dialog';
+    } else if (c.cgSeed !== undefined) {
+      const cgj = CAPITOL_GROUNDS_JUNK[c.cgSeed % CAPITOL_GROUNDS_JUNK.length];
+      dialog = { name: 'CRATE', lines: [cgj.line, cgj.reply], i: 0 };
+      state = 'dialog';
+    } else if (c.ppSeed !== undefined) {
+      const ppj = POSITIVE_PIE_JUNK[c.ppSeed % POSITIVE_PIE_JUNK.length];
+      dialog = { name: 'CRATE', lines: [ppj.line, ppj.reply], i: 0 };
+      state = 'dialog';
+    } else if (c.hmSeed !== undefined) {
+      const hmj = HUNGER_MOUNTAIN_JUNK[c.hmSeed % HUNGER_MOUNTAIN_JUNK.length];
+      dialog = { name: 'CRATE', lines: [hmj.line, hmj.reply], i: 0 };
+      state = 'dialog';
+    } else if (c.srSeed !== undefined) {
+      const srj = SARDUCCIS_JUNK[c.srSeed % SARDUCCIS_JUNK.length];
+      dialog = { name: 'CRATE', lines: [srj.line, srj.reply], i: 0 };
+      state = 'dialog';
+    } else if (c.bkSeed !== undefined) {
+      const bkj = ABOYWILL_JUNK[c.bkSeed % ABOYWILL_JUNK.length];
+      dialog = { name: 'CRATE', lines: [bkj.line, bkj.reply], i: 0 };
+      state = 'dialog';
+    } else if (c.shSeed !== undefined) {
+      const shj = STATE_HOUSE_JUNK[c.shSeed % STATE_HOUSE_JUNK.length];
+      dialog = { name: 'CRATE', lines: [shj.line, shj.reply], i: 0 };
       state = 'dialog';
     } else if (c.echoSeed !== undefined) {
       // ECHO CENTER: the crate's SPOT picks its theme (Shallows / Deep Sea /
@@ -40197,6 +40344,17 @@ function drawStateHouseInterior(time) {
     _shFlags = shBuildFlags();
   }
   ctx.drawImage(_shInteriorCache, 0, 0);
+  // The cached interior above is painted over the whole room, which would bury the tile-layer dig crates (diggable but
+  // invisible). Redraw them on top of it, the same way Golden Hour does.
+  {
+    const shMap = maps[player.map];
+    if (shMap && shMap.crates) {
+      Object.keys(shMap.crates).forEach((k) => {
+        const [cx, cy] = k.split(',').map(Number);
+        drawCrateProp(cx * TILE, cy * TILE, shMap.crates[k], shMap.world);
+      });
+    }
+  }
 
   // the portrait: your own assets/bernie.png, cover-fit into the frame opening, then varnished
   const P = SH_PORTRAIT, ix = P.x + 5, iy = P.y + 5, iw = P.w - 10, ih = P.h - 10;
@@ -41349,7 +41507,7 @@ function drawMontpelierCharlieOs(px, py, w, h) {
 // Tile map (14x10, TILE = 32): back-wall row 1 is solid; the stage (1..7, row 2) is solid -- the band lives there, and the
 // stage front (row 3) is walkable; the bar is on the right: BARTENDER at (11,2), counter = row 3 cols 9-12, stools (9,4)(11,4),
 // keg end (8,2); sticker cabinet (1,4)(1,5); high-tops (3,6)(10,7); booth (12,6)(12,7); pool table (7..9, 5..6) -- RUN THE TABLE.
-// Exit = (6,9). No crates in here.
+// Exit = (6,9). Two dig crates at (1,7) and (12,8) are drawn by the generic crate prop (one holds Record 3, montHorns).
 function paintCharlieOsInterior(c) {
   const W = 14 * TILE, T = TILE;
   const SC = ['#c0392b', '#2c6fb0', '#d9a441', '#2f8f5a', '#7a3d8f', '#e8e0cc', '#e0702a', '#3a8f9a', '#b0305a', '#1d1d22'];
@@ -41747,7 +41905,7 @@ function drawMontpelierCapitolGrounds(px, py, w, h) {
 // Tile map (14x10, TILE = 32): back-wall row 1 solid; back-bar cabinet (3,2)(4,2), BARISTA (5,2), grinder (6,2), espresso
 // machine (7,2)(8,2); counter = row 3 cols 3-8; woodstove (11,2) + wood box (12,2); take-a-book shelf (1,2)(1,3)(1,4); cafe
 // tables (3,6)(8,6); lounge: loveseat (12,5)(12,6), armchair (10,6), coffee table (11,6); fern (2,8); floor lamp (12,8).
-// Exit = (6,9). No crates in here.
+// Exit = (6,9). Two junk-only record crates at (1,5) and (12,4) (drawn live as props, not painted here).
 function paintCapitolGroundsInterior(c) {
   const W = 14 * TILE, T = TILE;
   const CRM = '#ece3cc';
@@ -42642,6 +42800,7 @@ function drawMontpelierTaproom(px, py, w, h) {
 // the twinkle lights, ceiling fans, candle flames, window dapple, sun shafts and dust.
 // Tile map (14x10, TILE = 32): back-wall row 1 solid; wine rack (1,2)(2,2); fig tree (5,2); HOST (11,2) behind the counter =
 // row 3 cols 9-12; red-clothed tables (2,5)(4,5)(9,5)(11,5)(3,8)(10,8). Exit = (6,9).
+// Four dig crates at (1,4)(1,7)(12,5)(12,8) are drawn by the generic crate prop (one holds Record 4, montVox).
 const SARD_TABLES = [[2, 5], [4, 5], [9, 5], [11, 5], [3, 8], [10, 8]];
 const SARD_BULBS = (() => {
   const b = [];
@@ -42868,7 +43027,7 @@ function drawSarduccisInterior(time) {
 // Static art is painted once into a cached canvas by paintTaproomInterior(); drawTaproomInterior() blits it, then animates the
 // fire, kettle steam, string lights, neon, window snow and candle flames.
 // Tile map (14x10, TILE = 32): back-wall row 1 solid; firewood (1,2); wood stove (2,2); WAVEFORM LAB synth stand (5,2); BARTENDER (11,2) behind the bar = row 3
-// cols 9-12; stools (9,4)(11,4); settle bench (1,4)(1,5); booth (12,6)(12,7); pub tables (3,5)(3,8)(10,7). Exit = (6,9): a glass-paned wood door set into the front wall (row 9), flush with the room's bottom edge.
+// cols 9-12; stools (9,4)(11,4); settle bench (1,4)(1,5); booth (12,6)(12,7); pub tables (3,5)(3,8)(10,7); junk dig crates (1,7)(12,8). Exit = (6,9): a glass-paned wood door set into the front wall (row 9), flush with the room's bottom edge.
 const TAP_TABLES = [[3, 5], [3, 8], [10, 7]];
 function tapSwagY(x) {
   for (const [a, b] of [[34, 150], [150, 290], [290, 414]]) if (x >= a && x <= b) return 10 + 7 * Math.sin(Math.PI * (x - a) / (b - a));
