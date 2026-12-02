@@ -2280,6 +2280,17 @@ const MINIGAME_ACTIONS = {
   // lib/three.min.js, so it plays the same online or offline, with mouse, keyboard or touch, in portrait or landscape.
   // See openTareWeightApp()/createTareWeightOverlay().
   tareweight: () => openTareWeightApp(),
+  // FIRST CRACK -- a 3D coffee-roasting game: charge a little drum roaster with green beans, then manage the HEAT so the bean temperature
+  // follows the green target band on the live profile graph (a cold draft and a gas flare-up each knock it off course mid-roast), listen
+  // for FIRST CRACK (the rolling pops) and SECOND CRACK (the soft crackle), watch the beans go green -> yellow -> cinnamon -> brown -> black
+  // through the porthole, and DROP them into the cooling tray when the color reaches the order's target. Three orders (light, medium,
+  // dark); points for holding the band and for how close the drop lands; burnt beans earn no drop points. It sits on a little roaster stand on the
+  // west side of the floor inside CAPITOL GROUNDS, the coffee shop in MONTPELIER (LEVEL 5), see the `capitolgrounds` shop's `minigames`
+  // list. `icon: 'firstcrack'` -- see drawMinigameFirstCrack(). Same full-screen DOM overlay + <iframe> pattern and the same INLINED-page
+  // shape as TARE WEIGHT / GOLDEN GLOW above (the whole page is FIRST_CRACK_HTML, loaded through iframe.srcdoc -- nothing to ship, nothing
+  // to fetch, sounds are synthesized with Web Audio, no fonts/images), and its 3D scene reuses the game's own vendored lib/three.min.js, so
+  // it plays the same online or offline, with mouse, keyboard or touch, in portrait or landscape. See openFirstCrackApp()/createFirstCrackOverlay().
+  firstcrack: () => openFirstCrackApp(),
   // DOUGH TOSS -- a 3D pizza-dough toss-and-catch game: hold to charge the toss (release in the green for a clean, low-drift throw),
   // the dough spins wider the longer it is in the air, slide your fists under it (it drifts) and tap the instant it lands for a
   // PERFECT catch (better catches stretch it more; sloppy ones barely stretch and a thin dough can TEAR), then SEND it to the brick
@@ -13617,6 +13628,7 @@ window.addEventListener('keydown', (e) => {
     if (k === 'escape' && state === 'waveformLabApp') { closeWaveformLabApp(); }
     if (k === 'escape' && state === 'spectrogramApp') { closeSpectrogramApp(); }
     if (k === 'escape' && state === 'tareWeightApp') { closeTareWeightApp(); }
+    if (k === 'escape' && state === 'firstCrackApp') { closeFirstCrackApp(); }
     if (k === 'escape' && state === 'doughTossApp') { closeDoughTossApp(); }
     if (k === 'escape' && state === 'runTableApp') { closeRunTableApp(); }
     if (k === 'escape' && state === 'riComposerApp') { closeRiComposerApp(); }
@@ -14678,21 +14690,19 @@ function makeOverworld() {
     // dogRow moved off 23 -> 6: the new stadium footprint (rows 17-23) now
     // sits on top of the old dog lane.
     ambient: { bikeRows: [9], walkerRow: 12, dogRow: 6 },
-    // FULL AUTUMN palette -- peak Vermont foliage. The grass is dry and
-    // golden-brown, every tree drawn via drawTree() gets a per-tree mix of
-    // crimson / orange / pumpkin / gold / russet (see AUTUMN_TREE_SETS),
-    // leaf litter is scattered across the ground (drawTiles()) and leaves
-    // drift down over the map (drawAutumnLeaves()). `autumn: true` is what
-    // switches all of that on. Same palette shape as the swamp's
-    // (groundA/groundB/groundDot for the ground fill + speckle, water/
-    // waterHi for the river, trunk/leafDark/leafMid/leafLight for every
-    // tree drawn via drawTree()) -- see drawTiles()/drawTree() for how
-    // each field is read, with a green fallback if a map has no palette.
+    // WINTER palette -- a Vermont winter's day. `winter: true` is what switches the whole look
+    // on: snow-covered ground with drifts and glints (drawTiles()), plowed roads, a frozen river
+    // (drawTiles() '~'), snowy pines and bare snow-dusted hardwoods (drawTree() ->
+    // drawWinterTree()), snow caps + icicles on every roof (drawWinterRoofSnow()) and snow
+    // falling over the map (drawWinterSnow(), called from render()). The old autumn look is
+    // still available per map via `autumn: true` (MONTPELIER still uses it). Same palette shape
+    // as the swamp's (groundA/groundB/groundDot for the ground fill + speckle, water/waterHi for
+    // the river, trunk/leafDark/leafMid/leafLight for every tree) -- see drawTiles()/drawTree().
     palette: {
-      autumn: true,
-      groundA: '#9a8a42', groundB: '#86743a', groundDot: '#d28a2c',
-      water: '#35607f', waterHi: '#5f8aa8',
-      trunk: '#4a2e1a', leafDark: '#a8481c', leafMid: '#d9741e', leafLight: '#f2b13a',
+      winter: true,
+      groundA: '#e8eff5', groundB: '#d5e0ea', groundDot: '#ffffff',
+      water: '#8fb2c8', waterHi: '#dcebf4',
+      trunk: '#4a3220', leafDark: '#1f4a35', leafMid: '#2e6a48', leafLight: '#4a8a62',
     },
     // A soccer ball sitting out on the Vermont Green FC pitch, inside the
     // stadium bowl carved out above (STADIUM_X/Y/W/H) -- tx/ty (19, 19) is
@@ -16009,10 +16019,14 @@ function makeSkatepark() {
       { id: 'news5', tx: 40, ty: 32 }, // southeast corner, off the ring
     ],
     spawn: { x: 3.5, y: 10.5 }, // tile coords, on the promenade just inside the portal
+    // WINTER: the lake has frozen over (ice-fishing shacks instead of sailboats, see
+    // drawSkateparkDecorations()) and snow blankets the lawns; the plaza concrete is kept
+    // mostly plowed so the skate lines stay readable (see drawSkateConcrete()).
     palette: {
-      groundA: '#6f9450', groundB: '#5f8446', groundDot: '#8fb060',
-      water: '#2f6a96', waterHi: '#5a9cc6',
-      trunk: '#5a3a20', leafDark: '#3f7a30', leafMid: '#5a9a3a', leafLight: '#86b84a',
+      winter: true,
+      groundA: '#e8eff5', groundB: '#d5e0ea', groundDot: '#ffffff',
+      water: '#8fb2c8', waterHi: '#dcebf4',
+      trunk: '#4a3220', leafDark: '#1f4a35', leafMid: '#2e6a48', leafLight: '#4a8a62',
     },
     // Waterfront life: bikes and dog-walkers along the promenade, fish in
     // the lake. No gators/snakes/frogs out here.
@@ -16608,16 +16622,14 @@ function makeWinooski() {
       bwLot: BW_LOT,
     },
     spawn: { x: 21.5, y: 30.5 },   // tile coords: the bridge's east sidewalk, just south of the rotary
-    // AUTUMN: same fall look as BURLINGTON's Main Map. `autumn: true` switches on the dry
-    // golden-brown grass + leaf litter (drawTiles()), the per-tree crimson / orange / gold /
-    // russet canopies (drawTree() via AUTUMN_TREE_SETS) and the drifting leaves + warm wash
-    // (drawAutumnLeaves(), called from render()). The grass is a touch lighter than
-    // Burlington's so it still reads under the evening darkness sheet (see WIN_NIGHT_TINT).
+    // WINTER: same snowy look as BURLINGTON's Main Map (`winter: true`, see the palette there).
+    // The snow is a touch brighter than a plain daytime snowfield so it still reads under the
+    // night darkness sheet (see WIN_NIGHT_TINT) -- by lamplight it glows a cold blue.
     palette: {
-      autumn: true,
-      groundA: '#a8964a', groundB: '#928040', groundDot: '#dc962f',
-      water: '#35607f', waterHi: '#6a95b3',
-      trunk: '#4a2e1a', leafDark: '#a8481c', leafMid: '#d9741e', leafLight: '#f2b13a',
+      winter: true,
+      groundA: '#eef4f9', groundB: '#dbe6ef', groundDot: '#ffffff',
+      water: '#8fb2c8', waterHi: '#dcebf4',
+      trunk: '#4a3220', leafDark: '#1f4a35', leafMid: '#2e6a48', leafLight: '#4a8a62',
     },
     // Fish in the river; no bikes/walkers/dogs yet (their lanes are switched off with -1/[]).
     ambient: { bikeRows: [], walkerRow: -1, dogRow: -1 },
@@ -18606,6 +18618,12 @@ const shops = {
       [1, 2], [1, 3], [1, 4], [12, 5], [12, 6], [10, 6], [2, 8], [12, 8],
     ],
     extraTables: [[3, 6], [8, 6], [11, 6]],
+    // FIRST CRACK roaster stand, tile (1,7): the open strip along the west wall, below the take-a-book shelf (1,2)(1,3)(1,4) and beside the
+    // fern (2,8). Reached from (2,7), (1,6) or (1,8) -- clear of the cafe table (3,6), the door (6,9) and the spawn (6.5,7.5). `icon: 'firstcrack'`
+    // -- see drawMinigameFirstCrack(). See MINIGAME_ACTIONS.firstcrack/openFirstCrackApp().
+    minigames: [
+      { id: 'firstcrack', tx: 1, ty: 7, label: 'FIRST CRACK', icon: 'firstcrack' },
+    ],
     keeper: { x: 5, y: 2, name: 'THE BARISTA', shirt: '#3c5a46', skin: '#e6bb98',
       lines: [
         'Welcome to Capitol Grounds. Pastries, breakfast, lunch, and coffee strong enough to run a legislature.',
@@ -19528,7 +19546,7 @@ const player = {
   tempItem: null, tempItemTimer: 0,
 };
 const collected = new Set();
-let state = 'splash'; // runTableApp (MONTPELIER CHARLIE-O'S Run the Table 3D pool overlay) | doughTossApp (MONTPELIER POSITIVE PIE Dough Toss 3D overlay) | tareWeightApp (MONTPELIER HUNGER MOUNTAIN CO-OP Tare Weight 3D overlay) | spectrogramApp (MONTPELIER HUNGER MOUNTAIN CO-OP Spectrogram overlay) | waveformLabApp (MONTPELIER THREE PENNY TAPROOM Waveform Lab overlay) | songMakerApp (MONTPELIER POSITIVE PIE Song Maker overlay) | ricosArsenalApp (MONTPELIER BUCH SPIELER RECORDS RICO'S ARSENAL overlay) | riComposerApp (MONTPELIER BUCH SPIELER RECORDS RI-COMPOSER overlay) | polyToggleApp (MONTPELIER SARDUCCI'S PolyToggle overlay) | drawBoxApp (MONTPELIER A BOY'S WILL DrawBox overlay) | kandinskyApp (GOLDEN HOUR Kandinsky overlay) | cribbageApp (WINOOSKI Cribbage w/ Burns overlay) | goldenGlowApp (GOLDEN HOUR Golden Glow overlay) | wokStarApp (TINY THAI Wok Star overlay) | chordsApp (THE MONKEY HOUSE Chords overlay) | powerMovesApp (THE MONKEY HOUSE Power Moves overlay) | harmonicsApp (SNEAKERS BISTRO Harmonics overlay) | oscillatorsApp (BEVERAGE WAREHOUSE Oscillators overlay) | forkliftApp (BEVERAGE WAREHOUSE Forklift Frenzy overlay) | arpeggiosApp (TINY THAI Arpeggios overlay) | soundWavesApp (AUTUMN RECORDS Sound Waves overlay) | mpumpApp (AUTUMN RECORDS MPUMP overlay) | ricoRotaryApp (WINOOSKI RICO ROTARY overlay) | travSkatesApp (TALENT Trav Skates overlay) | nineBarsApp (BELLEVUE Nine Bars sudoku overlay) | drumMachineApp (BELLEVUE Infinite Drum Machine overlay) | inkDeskApp (BELLEVUE InkDesk Tattoo Business Toolkit overlay) | guitarApp (SPEAKING VOLUMES guitar overlay) | skateHipHopReaderApp (TALENT reader overlay) | splash | title | digChoice | history | slotChoose | select | characterIntro | play | dialog | record | win | danceParty | portal | fifa | minigame | hotkeys | crate | photo | lab | labLocked | santosStuLocked | shopBackLocked | labApp | chessApp | beatBotApp | organApp | minigolfApp | blackbookApp | crocSwampApp | qsdBalanceApp | vinylSnakeApp | waveformApp | bayouBreakApp | freqAltarApp | reverbReefApp | beatBrewingApp | drumPatternDocApp | gatorJamSlamApp | swampCaveApp | vocalChopBoothApp | vtDirtApp | penaltyKingsApp | digDashApp | digOnApp | rico1200App | ricoDawApp | filterLabApp | vinylNinjaSplash | vinylNinjaApp | diggerApp | hyperSwimApp | linusTugApp | connectFourApp | syrupRoadsApp | scoopBeatsApp | clawMachineApp | kangaidenVideo | kangaidenSplash | kangaidenApp | hiphopLibraryApp | truthKnocksVideo | truthKnocksSplash | truthKnocksApp | johnnySlidesVideo | johnnySlidesSplash | johnnySlidesApp | humbleTreasuresVideo | humbleTreasuresSplash | humbleTreasuresApp | dustRacingApp | cbPressApp | spotDiffApp | arkaiikImpactApp | precisionPointsApp | wishJamApp | anthillDeluxeApp
+let state = 'splash'; // firstCrackApp (MONTPELIER CAPITOL GROUNDS First Crack 3D coffee-roasting overlay) | runTableApp (MONTPELIER CHARLIE-O'S Run the Table 3D pool overlay) | doughTossApp (MONTPELIER POSITIVE PIE Dough Toss 3D overlay) | tareWeightApp (MONTPELIER HUNGER MOUNTAIN CO-OP Tare Weight 3D overlay) | spectrogramApp (MONTPELIER HUNGER MOUNTAIN CO-OP Spectrogram overlay) | waveformLabApp (MONTPELIER THREE PENNY TAPROOM Waveform Lab overlay) | songMakerApp (MONTPELIER POSITIVE PIE Song Maker overlay) | ricosArsenalApp (MONTPELIER BUCH SPIELER RECORDS RICO'S ARSENAL overlay) | riComposerApp (MONTPELIER BUCH SPIELER RECORDS RI-COMPOSER overlay) | polyToggleApp (MONTPELIER SARDUCCI'S PolyToggle overlay) | drawBoxApp (MONTPELIER A BOY'S WILL DrawBox overlay) | kandinskyApp (GOLDEN HOUR Kandinsky overlay) | cribbageApp (WINOOSKI Cribbage w/ Burns overlay) | goldenGlowApp (GOLDEN HOUR Golden Glow overlay) | wokStarApp (TINY THAI Wok Star overlay) | chordsApp (THE MONKEY HOUSE Chords overlay) | powerMovesApp (THE MONKEY HOUSE Power Moves overlay) | harmonicsApp (SNEAKERS BISTRO Harmonics overlay) | oscillatorsApp (BEVERAGE WAREHOUSE Oscillators overlay) | forkliftApp (BEVERAGE WAREHOUSE Forklift Frenzy overlay) | arpeggiosApp (TINY THAI Arpeggios overlay) | soundWavesApp (AUTUMN RECORDS Sound Waves overlay) | mpumpApp (AUTUMN RECORDS MPUMP overlay) | ricoRotaryApp (WINOOSKI RICO ROTARY overlay) | travSkatesApp (TALENT Trav Skates overlay) | nineBarsApp (BELLEVUE Nine Bars sudoku overlay) | drumMachineApp (BELLEVUE Infinite Drum Machine overlay) | inkDeskApp (BELLEVUE InkDesk Tattoo Business Toolkit overlay) | guitarApp (SPEAKING VOLUMES guitar overlay) | skateHipHopReaderApp (TALENT reader overlay) | splash | title | digChoice | history | slotChoose | select | characterIntro | play | dialog | record | win | danceParty | portal | fifa | minigame | hotkeys | crate | photo | lab | labLocked | santosStuLocked | shopBackLocked | labApp | chessApp | beatBotApp | organApp | minigolfApp | blackbookApp | crocSwampApp | qsdBalanceApp | vinylSnakeApp | waveformApp | bayouBreakApp | freqAltarApp | reverbReefApp | beatBrewingApp | drumPatternDocApp | gatorJamSlamApp | swampCaveApp | vocalChopBoothApp | vtDirtApp | penaltyKingsApp | digDashApp | digOnApp | rico1200App | ricoDawApp | filterLabApp | vinylNinjaSplash | vinylNinjaApp | diggerApp | hyperSwimApp | linusTugApp | connectFourApp | syrupRoadsApp | scoopBeatsApp | clawMachineApp | kangaidenVideo | kangaidenSplash | kangaidenApp | hiphopLibraryApp | truthKnocksVideo | truthKnocksSplash | truthKnocksApp | johnnySlidesVideo | johnnySlidesSplash | johnnySlidesApp | humbleTreasuresVideo | humbleTreasuresSplash | humbleTreasuresApp | dustRacingApp | cbPressApp | spotDiffApp | arkaiikImpactApp | precisionPointsApp | wishJamApp | anthillDeluxeApp
 // State to snap back to when the [H] hotkeys popup is closed -- currently
 // always 'play' since that's the only state H can be opened from, but kept
 // as its own var in case another state wants to offer the popup later.
@@ -20257,7 +20275,7 @@ const music = {
 // enter/exit call sites, so it can't drift out of sync no matter which
 // of the several ways the player backs out of the lab popup (keyboard
 // [X], on-screen [X] button, closing the instrument iframe, etc.).
-const DUCKED_STATES = new Set(['lab', 'labApp', 'santosStu', 'chessApp', 'sunnySideDinerApp', 'beatBotApp', 'organApp', 'minigolfApp', 'blackbookApp', 'crocSwampApp', 'qsdBalanceApp', 'vinylSnakeApp', 'waveformApp', 'bayouBreakApp', 'freqAltarApp', 'reverbReefApp', 'beatBrewingApp', 'drumPatternDocApp', 'gatorJamSlamApp', 'swampCaveApp', 'vocalChopBoothApp', 'vtDirtApp', 'penaltyKingsApp', 'digDashApp', 'digOnApp', 'rico1200App', 'ricoDawApp', 'filterLabApp', 'characterIntro', 'vinylNinjaApp', 'diggerApp', 'johnnySlidesApp', 'humbleTreasuresApp', 'dustRacingApp', 'cbPressApp', 'spotDiffApp', 'guitarApp', 'hyperSwimApp', 'linusTugApp', 'connectFourApp', 'syrupRoadsApp', 'scoopBeatsApp', 'clawMachineApp', 'kangaidenVideo', 'kangaidenApp', 'hiphopLibraryApp', 'arkaiikImpactApp', 'precisionPointsApp', 'wishJamApp', 'anthillDeluxeApp', 'ricoRotaryApp', 'mpumpApp', 'soundWavesApp', 'arpeggiosApp', 'oscillatorsApp', 'forkliftApp', 'wokStarApp', 'goldenGlowApp', 'harmonicsApp', 'powerMovesApp', 'chordsApp', 'kandinskyApp', 'skateHipHopReaderApp', 'travSkatesApp', 'nineBarsApp', 'drumMachineApp', 'inkDeskApp', 'cribbageApp', 'drawBoxApp', 'polyToggleApp', 'songMakerApp', 'waveformLabApp', 'spectrogramApp', 'tareWeightApp', 'doughTossApp', 'runTableApp', 'riComposerApp', 'ricosArsenalApp', 'j2sProSkaterApp', 'danceParty', 'truthKnocksVideo', 'truthKnocksApp', 'johnnySlidesVideo', 'humbleTreasuresVideo']);
+const DUCKED_STATES = new Set(['lab', 'labApp', 'santosStu', 'chessApp', 'sunnySideDinerApp', 'beatBotApp', 'organApp', 'minigolfApp', 'blackbookApp', 'crocSwampApp', 'qsdBalanceApp', 'vinylSnakeApp', 'waveformApp', 'bayouBreakApp', 'freqAltarApp', 'reverbReefApp', 'beatBrewingApp', 'drumPatternDocApp', 'gatorJamSlamApp', 'swampCaveApp', 'vocalChopBoothApp', 'vtDirtApp', 'penaltyKingsApp', 'digDashApp', 'digOnApp', 'rico1200App', 'ricoDawApp', 'filterLabApp', 'characterIntro', 'vinylNinjaApp', 'diggerApp', 'johnnySlidesApp', 'humbleTreasuresApp', 'dustRacingApp', 'cbPressApp', 'spotDiffApp', 'guitarApp', 'hyperSwimApp', 'linusTugApp', 'connectFourApp', 'syrupRoadsApp', 'scoopBeatsApp', 'clawMachineApp', 'kangaidenVideo', 'kangaidenApp', 'hiphopLibraryApp', 'arkaiikImpactApp', 'precisionPointsApp', 'wishJamApp', 'anthillDeluxeApp', 'ricoRotaryApp', 'mpumpApp', 'soundWavesApp', 'arpeggiosApp', 'oscillatorsApp', 'forkliftApp', 'wokStarApp', 'goldenGlowApp', 'harmonicsApp', 'powerMovesApp', 'chordsApp', 'kandinskyApp', 'skateHipHopReaderApp', 'travSkatesApp', 'nineBarsApp', 'drumMachineApp', 'inkDeskApp', 'cribbageApp', 'drawBoxApp', 'polyToggleApp', 'songMakerApp', 'waveformLabApp', 'spectrogramApp', 'tareWeightApp', 'firstCrackApp', 'doughTossApp', 'runTableApp', 'riComposerApp', 'ricosArsenalApp', 'j2sProSkaterApp', 'danceParty', 'truthKnocksVideo', 'truthKnocksApp', 'johnnySlidesVideo', 'humbleTreasuresVideo']);
 function syncMusicDuck() {
   const minigameDucked = state === 'minigame' && activeMinigame && activeMinigame.musicDucked;
   music.duck(DUCKED_STATES.has(state) || !!minigameDucked);
@@ -20794,7 +20812,7 @@ function updateAmbient(dt) {
   ambientTimers.dog -= dt;
   if (ambientTimers.dog <= 0) { spawnDog(map); ambientTimers.dog = 9 + Math.random() * 10; }
   ambientTimers.fish -= dt;
-  if (ambientTimers.fish <= 0 && map.riverTiles && map.riverTiles.length) {
+  if (ambientTimers.fish <= 0 && map.riverTiles && map.riverTiles.length && !(map.palette && map.palette.winter)) {
     spawnFish(map); ambientTimers.fish = 2 + Math.random() * 3;
   }
   // Swamp-only critters -- each spawn helper checks its own map.ambient
@@ -30969,6 +30987,147 @@ function closeTareWeightApp(fromPopState) {
 }
 
 
+// ---------------------------------------------------------------- FIRST CRACK overlay (MONTPELIER, CAPITOL GROUNDS)
+// FIRST CRACK -- a 3D coffee-roasting game on the little drum roaster inside CAPITOL GROUNDS (MONTPELIER, LEVEL 5). Three orders (light /
+// medium / dark): slide the HEAT so the bean temperature follows the green target band on the live profile graph (a cold draft and a gas
+// flare-up each knock the roast off course mid-batch), listen for FIRST CRACK and SECOND CRACK, watch the beans change color through the
+// brass porthole, and DROP them into the cooling tray when the color hits the order's target. Held-the-band points + drop-accuracy points
+// per batch; burnt beans earn no drop points; best total is kept in localStorage. Same full-screen DOM overlay + <iframe> pattern as TARE WEIGHT
+// above, and the same INLINED-page shape: the whole page is FIRST_CRACK_HTML, loaded through iframe.srcdoc, so there is no file to ship and
+// no network call anywhere. The 3D scene runs on the game's own vendored lib/three.min.js (the page borrows window.parent.THREE, falling back
+// to a relative lib/three.min.js script tag), sound is synthesized with Web Audio -- so it plays identically online or offline. Controls:
+// heat slider / +/- buttons / arrow keys / W-S, DROP button / Space; the camera + layout re-fit on every resize/rotation (the page switches
+// between a stacked portrait layout and a side-by-side landscape layout), so portrait and landscape both work. [Esc] inside the iframe posts a
+// message back (keys typed there never reach this page).
+const FIRST_CRACK_HTML = "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">\n<title>First Crack<\/title>\n<style>\n*{box-sizing:border-box}\nhtml,body{margin:0;height:100%;background:#1d130b;overflow:hidden;font-family:ui-monospace,Menlo,Consolas,monospace;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}\n#app{position:fixed;inset:0;display:flex;flex-direction:column}\n#main{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}\n#pnl{flex:0 0 auto;padding:6px 8px 4px;padding-left:calc(8px + env(safe-area-inset-left,0px));padding-right:calc(8px + env(safe-area-inset-right,0px));background:linear-gradient(#3a2412,#2a190c);border-bottom:3px solid #c9923a}\n.row1{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}\n.grp{display:flex;gap:5px;flex-wrap:wrap}\n.pill{background:rgba(20,12,6,.78);border:2px solid #c9923a;border-radius:10px;padding:2px 8px;font-weight:bold;font-size:12px;letter-spacing:.5px;white-space:nowrap}\n.pill b{color:#ffd54a}\n.pill.warn{border-color:#ff5a3a;color:#ffd0c0}\n.pill.good{border-color:#8cff5f}\n#snd{cursor:pointer;touch-action:manipulation}\n#tkt{margin-top:5px;background:rgba(246,238,214,.97);color:#2a1a0a;border:3px solid #7a4a22;border-radius:10px;padding:4px 9px 5px}\n#tkt .t1{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;font-size:13px;letter-spacing:.4px}\n#tkt .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#tkt .sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #2a1a0a;vertical-align:-2px;margin-right:6px}\n#tkt .ord{font-size:10px;color:#7a4a22;letter-spacing:1px;white-space:nowrap}\n#tkt .who{font-size:10px;color:#7a4a22;letter-spacing:.5px;margin-top:1px}\n.gauge{position:relative;height:16px;margin-top:4px;border:2px solid #2a1a0a;border-radius:8px;overflow:visible}\n.gauge .bar{position:absolute;inset:0;border-radius:6px;background:linear-gradient(90deg,#86a14f 0%,#b8b65a 18%,#c49a52 32%,#a9743a 42%,#7d4e26 55%,#5e3a1d 66%,#3f2514 80%,#281609 92%,#130b06 100%)}\n#gZone{position:absolute;top:-3px;bottom:-3px;border:2px solid #fff;border-radius:3px;box-shadow:0 0 0 1px #000;min-width:6px}\n#gCur{position:absolute;top:-6px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #ff3a2a;transform:translateX(-6px);filter:drop-shadow(0 1px 0 #000)}\n.mk{position:absolute;top:17px;font-size:8px;font-weight:bold;color:#7a4a22;transform:translateX(-50%)}\n.gtxt{display:flex;justify-content:space-between;font-size:10px;font-weight:bold;margin-top:12px;color:#4a2e14}\n.gtxt b{font-size:11px;color:#2a1a0a}\n#stage{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}\n#c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}\n#hint{position:absolute;left:8px;bottom:4px;font-size:10px;color:rgba(255,241,218,.7);pointer-events:none;text-shadow:0 1px 0 #000}\n@media (hover:none){#hint{display:none}}\n#cue{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:12px;font-weight:900;letter-spacing:1px;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.75)}\n#cue span{display:inline-block;background:rgba(20,12,6,.72);border:2px solid #c9923a;border-radius:8px;padding:2px 10px}\n#toast{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:clamp(20px,5.6vw,34px);font-weight:900;letter-spacing:1px;pointer-events:none;opacity:0;text-shadow:0 3px 0 rgba(40,16,0,.9),0 0 18px rgba(0,0,0,.5);transform:scale(.8);padding:0 10px}\n#toast small{display:block;font-size:.42em;letter-spacing:1px;margin-top:2px}\n#toast.show{opacity:1;transform:scale(1);transition:transform .15s,opacity .1s}\n#gwrap{flex:0 0 auto;height:clamp(92px,17vh,150px);position:relative;background:#1a100a;border-top:3px solid #c9923a;border-bottom:2px solid #000}\n#g{position:absolute;inset:0;width:100%;height:100%;display:block}\n#card{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(24,13,5,.66);z-index:5}\n#card.hide{display:none}\n.panel{width:min(480px,100%);max-height:100%;overflow:auto;background:linear-gradient(#8a5a2c,#5a3418);border:3px solid #e8c98a;border-radius:16px;padding:14px 16px 12px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.55)}\n.panel h1{margin:0 0 2px;font-size:clamp(24px,7vw,34px);letter-spacing:2px;color:#ffd54a;text-shadow:0 3px 0 #6a3a00}\n.panel .sub{font-size:11px;color:#f4dcae;letter-spacing:1px;margin-bottom:8px}\n.panel p{margin:6px 0;font-size:13px;line-height:1.4;color:#fff1da}\n.panel .keys{font-size:12px;color:#ffe9a0}\n.panel .big{font-size:clamp(28px,9vw,44px);font-weight:900;color:#ffd54a;margin:2px 0}\n.panel .rank{font-size:15px;font-weight:bold;color:#f4dcae;margin-bottom:4px}\n.panel table{width:100%;border-collapse:collapse;margin:6px 0;font-size:12px}\n.panel td{padding:3px 4px;border-bottom:1px solid rgba(255,241,218,.2);text-align:left}\n.panel td:last-child{text-align:right;color:#ffd54a;font-weight:bold}\n.cmp{display:flex;justify-content:center;align-items:center;gap:12px;margin:6px 0}\n.cmp i{display:inline-block;width:44px;height:44px;border-radius:50%;border:3px solid #fff1b8}\n.cmp span{font-size:10px;color:#f4dcae;display:block;margin-top:3px}\n#go{margin-top:8px;cursor:pointer;display:inline-block;background:#e8a21a;color:#3a1500;border:3px solid #fff1b8;border-radius:12px;padding:10px 26px;font:900 17px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1.5px;touch-action:manipulation}\n#go:active{transform:translateY(2px);background:#ffd54a}\n#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;background:#1d130b;color:#ffd0c0;font-size:15px;z-index:9}\n#bar{flex:0 0 auto;display:flex;gap:8px;align-items:stretch;padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px));background:linear-gradient(#4a2c14,#2e1a0a);border-top:3px solid #d9b26a}\n#bar button{font:900 15px ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;color:#2a1500;border:3px solid #fff1b8;border-radius:12px;background:#e8a21a;height:54px;min-width:46px;cursor:pointer;touch-action:none;padding:0 8px}\n#bar button:active,#bar button.on{transform:translateY(2px);background:#ffd54a}\n#bDrop{flex:0 0 auto;min-width:96px;background:#e2553a;border-color:#ffd9c8;color:#fff;font-size:17px}\n#bDrop:active{background:#ff7a5a}\n#hs{position:relative;flex:1 1 auto;min-width:80px;height:54px;border:3px solid #fff1b8;border-radius:12px;background:#24150a;overflow:hidden;cursor:pointer;touch-action:none}\n#hsFill{position:absolute;left:0;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#d9731a,#ffb21a 60%,#ffe14a)}\n#hsKnob{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 6px #fff}\n#hsLbl{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;letter-spacing:1.5px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.8);pointer-events:none}\n@media (orientation:landscape){\n  #main{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,42%);grid-template-rows:auto minmax(0,1fr)}\n  #stage{grid-column:1;grid-row:1/3}\n  #pnl{grid-column:2;grid-row:1;border-bottom:3px solid #c9923a;border-left:3px solid #c9923a}\n  #gwrap{grid-column:2;grid-row:2;height:auto;border-left:3px solid #c9923a;border-top:0}\n}\n@media (max-height:480px){\n  #pnl{padding:3px 6px 2px}\n  .pill{font-size:10px;padding:1px 6px}\n  #tkt{margin-top:3px;padding:2px 7px 3px}\n  #tkt .t1{font-size:11px}\n  #tkt .who{display:none}\n  .gauge{height:12px;margin-top:2px}\n  .mk{top:12px}\n  .gtxt{margin-top:9px;font-size:9px}\n  #bar{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px));gap:6px}\n  #bar button,#hs{height:42px}\n  #bar button{font-size:13px}\n  #hsLbl{font-size:12px}\n  .panel{padding:8px 12px}\n  .panel p{margin:3px 0;font-size:11px;line-height:1.3}\n  .panel table{font-size:11px;margin:3px 0}\n  .cmp i{width:30px;height:30px}\n  #go{padding:6px 20px;font-size:15px;margin-top:4px}\n}\n<\/style><\/head>\n<body>\n<div id=\"app\">\n  <div id=\"main\">\n    <div id=\"pnl\">\n      <div class=\"row1\">\n        <div class=\"grp\"><div class=\"pill\" id=\"pTemp\">TEMP <b>200&deg;<\/b><\/div><div class=\"pill\" id=\"pRor\">RoR <b>+0.0<\/b><\/div><div class=\"pill\" id=\"pTime\">TIME <b>0:00<\/b><\/div><\/div>\n        <div class=\"grp\"><div class=\"pill\" id=\"pScore\">SCORE <b>0<\/b><\/div><div class=\"pill\" id=\"snd\">SND ON<\/div><\/div>\n      <\/div>\n      <div id=\"tkt\">\n        <div class=\"t1\"><span class=\"nm\"><i class=\"sw\" id=\"sw\"><\/i><span id=\"oName\">&nbsp;<\/span><\/span><span class=\"ord\" id=\"oNum\">&nbsp;<\/span><\/div>\n        <div class=\"who\" id=\"oWho\">&nbsp;<\/div>\n        <div class=\"gauge\"><div class=\"bar\"><\/div><div id=\"gZone\"><\/div><div id=\"gCur\"><\/div><span class=\"mk\" style=\"left:40%\">1ST CRACK<\/span><span class=\"mk\" style=\"left:80%\">2ND CRACK<\/span><\/div>\n        <div class=\"gtxt\"><span>GREEN<\/span><b id=\"gState\">&nbsp;<\/b><span>BURNT<\/span><\/div>\n      <\/div>\n    <\/div>\n    <div id=\"stage\">\n      <canvas id=\"c\" tabindex=\"0\"><\/canvas>\n      <div id=\"cue\"><span id=\"cueTxt\">HOLD THE GREEN BAND<\/span><\/div>\n      <div id=\"toast\"><\/div>\n      <div id=\"hint\">&uarr;/&darr; or W/S = HEAT &nbsp;&middot;&nbsp; SPACE = DROP &nbsp;&middot;&nbsp; M = MUTE<\/div>\n    <\/div>\n    <div id=\"gwrap\"><canvas id=\"g\"><\/canvas><\/div>\n    <div id=\"card\">\n      <div class=\"panel\" id=\"panel\"><\/div>\n    <\/div>\n    <div id=\"err\"><\/div>\n  <\/div>\n  <div id=\"bar\">\n    <button id=\"bDn\" aria-label=\"Less heat\">&minus;<\/button>\n    <div id=\"hs\"><div id=\"hsFill\"><\/div><div id=\"hsKnob\"><\/div><div id=\"hsLbl\">HEAT 50%<\/div><\/div>\n    <button id=\"bUp\" aria-label=\"More heat\">+<\/button>\n    <button id=\"bDrop\">DROP<\/button>\n  <\/div>\n<\/div>\n<script>\n(function () {\n'use strict';\nfunction $(id) { return document.getElementById(id); }\nfunction clamp(v, a, b) { return v < a ? a : v > b ? b : v; }\nfunction rnd(a, b) { return a + Math.random() * (b - a); }\nfunction lerp(a, b, t) { return a + (b - a) * t; }\nfunction fail(msg) {\n  var e = $('err'); e.style.display = 'flex';\n  e.textContent = msg || 'The 3D engine could not start on this device.';\n}\nfunction tellParentClose() { try { window.parent.postMessage({ firstcrack: 'close' }, '*'); } catch (e) { /* standalone */ } }\n\n/* ------------------------------------------------------------------ get Three.js (the game's own vendored copy -> offline) */\nfunction getThree(cb) {\n  try { if (window.parent && window.parent !== window && window.parent.THREE) { cb(window.parent.THREE); return; } } catch (e) { /* cross-origin */ }\n  if (window.THREE) { cb(window.THREE); return; }\n  var s = document.createElement('script');\n  s.src = 'lib/three.min.js';\n  s.onload = function () { if (window.THREE) cb(window.THREE); else fail(); };\n  s.onerror = function () { fail('Could not load the 3D engine (lib/three.min.js).'); };\n  document.head.appendChild(s);\n}\ngetThree(start);\n\nfunction start(T) {\n  var canvas = $('c');\n  var renderer;\n  try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true }); }\n  catch (e) { fail('WebGL is not available on this device.'); return; }\n  if (T.sRGBEncoding) { try { renderer.outputEncoding = T.sRGBEncoding; } catch (e) { /* newer builds */ } }\n  var LS = (T.REVISION && parseInt(T.REVISION, 10) >= 155) ? Math.PI : 1;\n  renderer.setClearColor(0x2a1a0e);\n\n  /* ---------------------------------------------------------------- constants + data */\n  var HMAX = 12.4, KC = 0.02, KD = 4300, LAG = 1.0, BAND = 11, AMB = 150;\n  var CX = 0, CY = 0.7, R = 2.0, RB = 0.17, NB = 64, OMEGA = 1.15, GRAV = 11;\n  var FC0 = 0.40, FC1 = 0.49, SC0 = 0.79;\n  var STOPS = [[0, 0x86a14f], [0.18, 0xb8b65a], [0.32, 0xc49a52], [0.42, 0xa9743a], [0.55, 0x7d4e26], [0.66, 0x5e3a1d], [0.80, 0x3f2514], [0.92, 0x281609], [1.0, 0x130b06]];\n  var PU = [0, 0.3, 0.65, 1.0];\n  var ORDERS = [\n    { lvl: 'LIGHT ROAST',  name: 'GREEN MOUNTAIN MORNING', who: 'for the Governor\\u2019s breakfast meeting', tEnd: 36, Tend: 385, fr: [0.34, 0.74, 1.0] },\n    { lvl: 'MEDIUM ROAST', name: 'FILIBUSTER BLEND',       who: 'for the House floor, a very long session', tEnd: 44, Tend: 400, fr: [0.32, 0.72, 1.0] },\n    { lvl: 'DARK ROAST',   name: 'MIDNIGHT SESSION',       who: 'for the late-night Senate caucus',        tEnd: 52, Tend: 415, fr: [0.30, 0.70, 1.0] }\n  ];\n  function profT(t, o) {\n    var u = Math.min(1, t / o.tEnd), F = [0, o.fr[0], o.fr[1], o.fr[2]];\n    for (var i = 0; i < 3; i++) {\n      if (u <= PU[i + 1] + 1e-9) {\n        var s = (u - PU[i]) / (PU[i + 1] - PU[i]); s = 0.5 * s + 0.5 * s * s * (3 - 2 * s);\n        return 200 + (o.Tend - 200) * (F[i] + (F[i + 1] - F[i]) * s);\n      }\n    }\n    return o.Tend;\n  }\n  for (var oi = 0; oi < ORDERS.length; oi++) {      // the target roast level is whatever the ideal profile produces\n    var oo = ORDERS[oi], dd = 0;\n    for (var tt = 0; tt < oo.tEnd; tt += 0.02) dd += Math.max(0, profT(tt, oo) - 250) / KD * 0.02;\n    oo.Dt = dd;\n  }\n  function colAt(D) {\n    D = clamp(D, 0, 1);\n    for (var i = 1; i < STOPS.length; i++) {\n      if (D <= STOPS[i][0]) {\n        var a = STOPS[i - 1], b = STOPS[i], f = (D - a[0]) / (b[0] - a[0]);\n        var r = lerp((a[1] >> 16) & 255, (b[1] >> 16) & 255, f), g = lerp((a[1] >> 8) & 255, (b[1] >> 8) & 255, f), bl = lerp(a[1] & 255, b[1] & 255, f);\n        return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl);\n      }\n    }\n    return STOPS[STOPS.length - 1][1];\n  }\n  function css(hex) { var s = hex.toString(16); while (s.length < 6) s = '0' + s; return '#' + s; }\n  function mmss(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60); }\n\n  /* ---------------------------------------------------------------- scene + lights */\n  var scene = new T.Scene();\n  scene.background = new T.Color(0x2a1a0e);\n  var camera = new T.PerspectiveCamera(40, 1, 0.1, 220);\n  scene.add(new T.AmbientLight(0xffffff, 0.9 * LS));\n  var key = new T.DirectionalLight(0xfff0d8, 0.55 * LS); key.position.set(-4, 7, 12); scene.add(key);\n  function basic(c, o) { var p = { color: c }; if (o) for (var k in o) p[k] = o[k]; return new T.MeshBasicMaterial(p); }\n  function canvasTex(w, h, draw) {\n    var cv = document.createElement('canvas'); cv.width = w; cv.height = h;\n    var c = cv.getContext('2d'); draw(c, w, h);\n    var t = new T.CanvasTexture(cv);\n    try { if (T.sRGBEncoding) t.encoding = T.sRGBEncoding; if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace; } catch (e) { /* ignore */ }\n    return t;\n  }\n\n  // the cafe wall behind the roaster: sage plaster over cream beadboard (same room as the coffee shop)\n  var wallTex = canvasTex(512, 512, function (c, w, h) {\n    c.fillStyle = '#8da07e'; c.fillRect(0, 0, w, h);\n    for (var i = 0; i < 90; i++) { c.fillStyle = (i % 2) ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.05)'; c.fillRect((i * 83) % w, (i * 47) % 300, 16 + (i % 5) * 6, 3 + (i % 4)); }\n    c.fillStyle = '#e9dfc4'; c.fillRect(0, 300, w, h - 300);\n    for (var x = 0; x < w; x += 32) { c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(x, 300, 2, h - 300); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 2, 300, 2, h - 300); }\n    c.fillStyle = '#7a5230'; c.fillRect(0, 292, w, 10); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(0, 292, w, 2);\n  });\n  var wall = new T.Mesh(new T.PlaneGeometry(56, 26), basic(0xffffff, { map: wallTex }));\n  wall.position.set(0, 0.4, -2.2); scene.add(wall);\n  var vig = new T.Mesh(new T.PlaneGeometry(56, 26), basic(0x000000, { transparent: true, opacity: 0.22 }));\n  vig.position.set(0, 0.4, -2.1); scene.add(vig);\n\n  // roaster front plate, painted once; the porthole is punched out so the beans behind it show through\n  var PW = 8.4, PH = 9.0;\n  function wx(x) { return (x + PW / 2) * 100; }\n  function wy(y) { return (PH / 2 - y) * 100; }\n  var plateTex = canvasTex(840, 900, function (c, w, h) {\n    function rr(x, y, ww, hh, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + ww - r, y); c.quadraticCurveTo(x + ww, y, x + ww, y + r); c.lineTo(x + ww, y + hh - r); c.quadraticCurveTo(x + ww, y + hh, x + ww - r, y + hh); c.lineTo(x + r, y + hh); c.quadraticCurveTo(x, y + hh, x, y + hh - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); }\n    var bg = c.createLinearGradient(0, 0, w, 0); bg.addColorStop(0, '#22332e'); bg.addColorStop(0.5, '#34504a'); bg.addColorStop(1, '#22332e');\n    c.fillStyle = bg; rr(0, 190, w, h - 190, 26); c.fill();\n    c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(30, 200, 10, h - 220); c.fillRect(w - 40, 200, 6, h - 220);\n    c.strokeStyle = '#c9923a'; c.lineWidth = 6; rr(10, 200, w - 20, h - 210, 22); c.stroke();\n    // hopper (funnel) on top\n    var hg = c.createLinearGradient(0, 20, 0, 190); hg.addColorStop(0, '#e4b858'); hg.addColorStop(1, '#a8741f');\n    c.fillStyle = hg; c.beginPath(); c.moveTo(270, 40); c.lineTo(570, 40); c.lineTo(480, 160); c.lineTo(360, 160); c.closePath(); c.fill();\n    c.fillStyle = '#8a5a14'; c.fillRect(395, 158, 50, 40);\n    c.fillStyle = '#3a2412'; rr(250, 20, 340, 28, 8); c.fill(); c.fillStyle = '#e4b858'; c.fillRect(256, 24, 328, 5);\n    c.fillStyle = 'rgba(0,0,0,.5)'; c.font = 'bold 30px monospace'; c.textAlign = 'center'; c.fillText('GREEN', 420, 95); c.fillText('BEANS', 420, 130);\n    // chimney stub (top right)\n    c.fillStyle = '#3a3d40'; c.fillRect(690, 40, 64, 170); c.fillStyle = '#5a5e62'; c.fillRect(686, 28, 72, 16); c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(694, 44, 8, 160);\n    // porthole: brass ring (hole is cut below)\n    var rg = c.createRadialGradient(wx(CX) - 40, wy(CY) - 50, 150, wx(CX), wy(CY), 250);\n    rg.addColorStop(0, '#f0cb6a'); rg.addColorStop(0.6, '#c9923a'); rg.addColorStop(1, '#7a5214');\n    c.fillStyle = rg; c.beginPath(); c.arc(wx(CX), wy(CY), 252, 0, Math.PI * 2); c.fill();\n    c.fillStyle = '#4a300c'; c.beginPath(); c.arc(wx(CX), wy(CY), 222, 0, Math.PI * 2); c.fill();\n    for (var k = 0; k < 16; k++) { var an = k / 16 * Math.PI * 2; c.fillStyle = '#f6dc8a'; c.beginPath(); c.arc(wx(CX) + Math.cos(an) * 236, wy(CY) + Math.sin(an) * 236, 7, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.arc(wx(CX) + Math.cos(an) * 236 + 2, wy(CY) + Math.sin(an) * 236 + 2, 3, 0, Math.PI * 2); c.fill(); }\n    // nameplate\n    var nx = 150, ny = 640, nw = 540, nh = 84;\n    c.fillStyle = '#c9923a'; rr(nx, ny, nw, nh, 10); c.fill(); c.fillStyle = '#2a1a0a'; rr(nx + 6, ny + 6, nw - 12, nh - 12, 7); c.fill();\n    c.fillStyle = '#f2d48a'; c.textAlign = 'center'; c.font = 'bold 44px Georgia, serif'; c.fillText('FIRST CRACK', w / 2, ny + 47);\n    c.fillStyle = 'rgba(242,212,138,.75)'; c.font = 'bold 15px monospace'; c.fillText('CAPITOL GROUNDS  \\u00b7  SMALL-BATCH DRUM ROASTER', w / 2, ny + 68);\n    // burner housing (bottom-left slot) + thermometer dial (bottom-right)\n    c.fillStyle = '#10130f'; rr(70, 760, 210, 74, 12); c.fill(); c.strokeStyle = '#c9923a'; c.lineWidth = 4; rr(70, 760, 210, 74, 12); c.stroke();\n    c.fillStyle = '#e8dcc0'; c.font = 'bold 14px monospace'; c.fillText('BURNER', 175, 756);\n    var gx = wx(2.8), gy = wy(-3.4);\n    c.fillStyle = '#c9923a'; c.beginPath(); c.arc(gx, gy, 66, 0, Math.PI * 2); c.fill();\n    c.fillStyle = '#f4ecd2'; c.beginPath(); c.arc(gx, gy, 57, 0, Math.PI * 2); c.fill();\n    for (var q = 0; q <= 22; q++) {\n      var th = (-135 + q / 22 * 270) * Math.PI / 180, major = q % 2 === 0, r1 = major ? 40 : 46;\n      c.strokeStyle = (q > 16) ? '#b3342a' : '#2a1a0a'; c.lineWidth = major ? 3 : 1.5;\n      c.beginPath(); c.moveTo(gx + Math.sin(th) * r1, gy - Math.cos(th) * r1); c.lineTo(gx + Math.sin(th) * 53, gy - Math.cos(th) * 53); c.stroke();\n    }\n    c.fillStyle = '#2a1a0a'; c.font = 'bold 13px monospace'; c.fillText('\\u00b0F', gx, gy + 30);\n    c.font = 'bold 11px monospace'; c.fillText('150', gx - 34, gy + 44); c.fillText('480', gx + 34, gy + 44);\n    // punch out the porthole so the drum shows through\n    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(wx(CX), wy(CY), 205, 0, Math.PI * 2); c.fill();\n    c.globalCompositeOperation = 'source-over';\n  });\n  var plate = new T.Mesh(new T.PlaneGeometry(PW, PH), basic(0xffffff, { map: plateTex, transparent: true, alphaTest: 0.5 }));\n  plate.position.set(0, 0, 0.5); scene.add(plate);\n\n  // drum interior: copper back wall + spinning vanes (visual cue for the rotation)\n  var drum = new T.Group(); drum.position.set(CX, CY, -0.4); scene.add(drum);\n  var drumTex = canvasTex(512, 512, function (c, w, h) {\n    var g = c.createRadialGradient(256, 256, 20, 256, 256, 256); g.addColorStop(0, '#6a3f22'); g.addColorStop(1, '#2a160a');\n    c.fillStyle = g; c.fillRect(0, 0, w, h);\n    c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 3;\n    for (var i = 0; i < 12; i++) { var a = i / 12 * Math.PI * 2; c.beginPath(); c.moveTo(256, 256); c.lineTo(256 + Math.cos(a) * 256, 256 + Math.sin(a) * 256); c.stroke(); }\n    for (var r = 70; r < 256; r += 62) { c.beginPath(); c.arc(256, 256, r, 0, Math.PI * 2); c.stroke(); }\n    c.fillStyle = '#c9923a'; c.beginPath(); c.arc(256, 256, 26, 0, Math.PI * 2); c.fill(); c.fillStyle = '#2a160a'; c.beginPath(); c.arc(256, 256, 12, 0, Math.PI * 2); c.fill();\n  });\n  var back = new T.Mesh(new T.CircleGeometry(R + 0.15, 48), basic(0xffffff, { map: drumTex })); drum.add(back);\n  var vaneMat = basic(0x8a5a2a);\n  for (var vi = 0; vi < 6; vi++) {\n    var an = vi / 6 * Math.PI * 2, vane = new T.Mesh(new T.BoxGeometry(0.1, 0.62, 0.1), vaneMat);\n    vane.position.set(Math.cos(an) * (R - 0.32), Math.sin(an) * (R - 0.32), 0.25); vane.rotation.z = an + Math.PI / 2 + 0.35; drum.add(vane);\n  }\n  // glass: a faint sheen with a highlight streak\n  var glassTex = canvasTex(256, 256, function (c, w, h) {\n    c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(0, 0, w, h);\n    var g = c.createLinearGradient(40, 20, 120, 200); g.addColorStop(0, 'rgba(255,255,255,.30)'); g.addColorStop(1, 'rgba(255,255,255,0)');\n    c.fillStyle = g; c.beginPath(); c.moveTo(34, 70); c.quadraticCurveTo(60, 34, 120, 22); c.lineTo(104, 44); c.quadraticCurveTo(70, 66, 52, 112); c.closePath(); c.fill();\n  });\n  var glass = new T.Mesh(new T.CircleGeometry(R + 0.12, 40), basic(0xffffff, { map: glassTex, transparent: true, depthWrite: false })); glass.position.set(CX, CY, 1.3); scene.add(glass);\n\n  // beans: squashed ovals with a centre crease\n  var beanGeo = new T.SphereGeometry(1, 10, 8), creaseGeo = new T.BoxGeometry(1.5, 0.12, 0.2);\n  var creaseMat = basic(0x000000, { transparent: true, opacity: 0.38 });\n  var beans = [];\n  for (var bi = 0; bi < NB; bi++) {\n    var bm = new T.MeshLambertMaterial({ color: 0x86a14f });\n    var bmesh = new T.Mesh(beanGeo, bm); bmesh.scale.set(RB * 1.12, RB * 0.82, RB * 0.8);\n    var cr = new T.Mesh(creaseGeo, creaseMat); cr.position.z = 0.93; bmesh.add(cr);\n    scene.add(bmesh);\n    beans.push({ m: bmesh, mat: bm, x: 0, y: 0, vx: 0, vy: 0, a: rnd(0, 6.28), w: 0, z: rnd(-0.1, 0.55), j: rnd(-0.05, 0.05), delay: bi * 0.011, st: 0, pulse: 0, tx: 0, ty: 0 });\n  }\n\n  // flame (additive) in the burner slot, dial needle, smoke puffs, cooling tray\n  var flameTex = canvasTex(64, 128, function (c, w, h) {\n    var g = c.createRadialGradient(32, 100, 2, 32, 80, 60); g.addColorStop(0, 'rgba(255,250,200,1)'); g.addColorStop(0.35, 'rgba(255,170,40,.9)'); g.addColorStop(0.75, 'rgba(230,70,10,.35)'); g.addColorStop(1, 'rgba(200,40,0,0)');\n    c.fillStyle = g; c.beginPath(); c.moveTo(32, 2); c.quadraticCurveTo(62, 70, 54, 110); c.quadraticCurveTo(32, 128, 10, 110); c.quadraticCurveTo(2, 70, 32, 2); c.fill();\n  });\n  var flames = [];\n  for (var fi = 0; fi < 5; fi++) {\n    var fm = new T.Mesh(new T.PlaneGeometry(0.5, 1), basic(0xffffff, { map: flameTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));\n    fm.position.set(-2.5 + (fi - 2) * 0.36, -3.52, 0.62); fm.scale.y = 0.2; scene.add(fm); flames.push(fm);\n  }\n  var needlePivot = new T.Group(); needlePivot.position.set(2.8, -3.4, 0.6); scene.add(needlePivot);\n  var needle = new T.Mesh(new T.BoxGeometry(0.05, 0.46, 0.02), basic(0xb3342a)); needle.position.y = 0.22; needlePivot.add(needle);\n  var hub = new T.Mesh(new T.CircleGeometry(0.07, 12), basic(0x2a1a0a)); hub.position.z = 0.02; needlePivot.add(hub);\n  var puffTex = canvasTex(64, 64, function (c, w, h) {\n    var g = c.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');\n    c.fillStyle = g; c.fillRect(0, 0, w, h);\n  });\n  var puffs = [];\n  for (var pi = 0; pi < 14; pi++) {\n    var pm = new T.Mesh(new T.PlaneGeometry(1, 1), basic(0xffffff, { map: puffTex, transparent: true, depthWrite: false, opacity: 0 }));\n    pm.position.set(3.1, 4.5, 0.7); scene.add(pm); puffs.push({ m: pm, age: pi / 14 * 3.4, life: 3.4, dx: rnd(-0.2, 0.3) });\n  }\n  var trayMat = new T.MeshLambertMaterial({ color: 0xc9923a });\n  var tray = new T.Mesh(new T.CylinderGeometry(2.55, 2.25, 0.3, 28), trayMat); tray.position.set(0, -4.55, 1.0); scene.add(tray);\n  var trayIn = new T.Mesh(new T.CylinderGeometry(2.4, 2.2, 0.06, 28), new T.MeshLambertMaterial({ color: 0x5a3a14 })); trayIn.position.set(0, -4.4, 1.0); scene.add(trayIn);\n  var TRAY_Y = -4.3;\n\n  /* ---------------------------------------------------------------- audio (Web Audio only -> offline) */\n  var AC = null, master = null, nbuf = null, burnG = null, burnF = null, muted = false;\n  function audioInit() {\n    if (AC) { try { if (AC.state === 'suspended') AC.resume(); } catch (e) { } return; }\n    try {\n      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;\n      AC = new C(); master = AC.createGain(); master.gain.value = muted ? 0 : 0.85; master.connect(AC.destination);\n      var len = AC.sampleRate, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);\n      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;\n      nbuf = buf;\n      var src = AC.createBufferSource(); src.buffer = buf; src.loop = true;\n      burnF = AC.createBiquadFilter(); burnF.type = 'lowpass'; burnF.frequency.value = 420;\n      burnG = AC.createGain(); burnG.gain.value = 0;\n      src.connect(burnF); burnF.connect(burnG); burnG.connect(master); src.start();\n    } catch (e) { AC = null; }\n  }\n  function tone(f, dur, type, vol, delay, f2) {\n    if (!AC || muted) return;\n    try {\n      var t0 = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain();\n      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);\n      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);\n      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.05);\n    } catch (e) { /* ignore */ }\n  }\n  function pop(freq, vol, dur) {        // a bean cracking: a short, bright noise snap\n    if (!AC || muted || !nbuf) return;\n    try {\n      var t0 = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();\n      s.buffer = nbuf; f.type = 'bandpass'; f.frequency.value = freq * rnd(0.8, 1.25); f.Q.value = 1.4;\n      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);\n      s.connect(f); f.connect(g); g.connect(master); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.02);\n    } catch (e) { /* ignore */ }\n  }\n  function setBurn(level) {\n    if (!AC || !burnG) return;\n    try { burnG.gain.setTargetAtTime(muted ? 0 : clamp(level, 0, 1) * 0.16, AC.currentTime, 0.08); burnF.frequency.setTargetAtTime(260 + level * 520, AC.currentTime, 0.1); } catch (e) { }\n  }\n  function sfxScore(q) { var n = q >= 3 ? [660, 880, 1320] : q === 2 ? [587, 740, 880] : q === 1 ? [440, 523] : [220, 165]; for (var i = 0; i < n.length; i++) tone(n[i], 0.28, 'triangle', 0.2, i * 0.09); }\n  function sfxDrop() { pop(700, 0.5, 0.5); pop(300, 0.4, 0.6); tone(180, 0.5, 'sawtooth', 0.12, 0, 70); }\n  function sfxDraft() { tone(300, 0.4, 'sine', 0.14, 0, 120); }\n\n  /* ---------------------------------------------------------------- game state */\n  var mode = 'intro';                  // intro | roast | dropping | result | final\n  var oIdx = 0, ord = ORDERS[0];\n  var t = 0, Tm = 200, D = 0, ror = 0, hT = 0.5, hs = 0.5, inBand = 0, ts = 0, trace = [], fcT = -1;\n  var drafts = [], draftT = 0, draftV = 0, draftName = '';\n  var fcFlag = 0, scFlag = 0, popAcc = 0, dropT = 0, result = null, sizeK = 1, cueT = 0;\n  var score = 0, rows = [], bestTot = 0, burntCnt = 0;\n  try { bestTot = parseInt(localStorage.getItem('cg_first_crack_best') || '0', 10) || 0; } catch (e) { bestTot = 0; }\n\n  function layoutDrafts() {\n    drafts = [];\n    var a = ord.tEnd * rnd(0.22, 0.40), b = ord.tEnd * rnd(0.62, 0.84);\n    var kinds = [['COLD DRAFT!', 'THE DOOR OPENED \\u2014 ADD HEAT', -3.2], ['FLARE-UP!', 'GAS SURGE \\u2014 EASE OFF', 2.8]];\n    if (Math.random() < 0.5) kinds.reverse();\n    drafts.push({ at: a, k: kinds[0], done: false }); drafts.push({ at: b, k: kinds[1], done: false });\n  }\n  function spawnBeans() {\n    for (var i = 0; i < NB; i++) {\n      var b = beans[i]; b.st = 0; b.pulse = 0; b.delay = i * 0.011;\n      b.x = CX + rnd(-0.35, 0.35); b.y = CY + R - 0.25; b.vx = rnd(-0.6, 0.6); b.vy = rnd(-1.5, -0.5); b.w = rnd(-3, 3);\n      b.m.visible = false;\n    }\n  }\n  function resetBatch() {\n    ord = ORDERS[oIdx];\n    t = 0; Tm = 200; D = 0; ror = 0; hT = 0.5; hs = 0.5; inBand = 0; ts = 0; trace = [[0, 200]]; fcT = -1;\n    fcFlag = 0; scFlag = 0; popAcc = 0; dropT = 0; result = null; draftT = 0; draftV = 0; sizeK = 1;\n    layoutDrafts(); spawnBeans(); updateTicket(); syncHeatUI();\n  }\n\n  /* ---------------------------------------------------------------- HUD */\n  var gw = $('gwrap'), gcv = $('g'), gctx = gcv.getContext('2d');\n  var toastEl = $('toast'), toastT = null;\n  function toast(msg, sub, col, ms) {\n    toastEl.innerHTML = msg + (sub ? '<small>' + sub + '<\/small>' : ''); toastEl.style.color = col || '#ffd54a';\n    toastEl.classList.add('show'); if (toastT) clearTimeout(toastT);\n    toastT = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 1100);\n  }\n  function updateTicket() {\n    $('oName').textContent = ord.name;\n    $('oNum').textContent = ord.lvl + ' \\u00b7 ' + (oIdx + 1) + '/' + ORDERS.length;\n    $('oWho').textContent = ord.who;\n    $('sw').style.background = css(colAt(ord.Dt));\n    var z = $('gZone'); z.style.left = (clamp(ord.Dt - 0.03, 0, 1) * 100) + '%'; z.style.width = (0.06 * 100) + '%';\n  }\n  function stateWord() {\n    if (D < 0.12) return 'DRYING'; if (D < 0.30) return 'YELLOWING'; if (D < FC0) return 'BROWNING';\n    if (D < FC1) return 'FIRST CRACK!'; if (D < 0.62) return 'DEVELOPING'; if (D < SC0) return 'CITY+ / FULL CITY';\n    if (D < 0.92) return 'SECOND CRACK!'; return 'SMOKING \\u2014 DROP!';\n  }\n  function updateHud() {\n    $('pTemp').innerHTML = 'TEMP <b>' + Math.round(Tm) + '&deg;<\/b>';\n    $('pRor').innerHTML = 'RoR <b>' + (ror >= 0 ? '+' : '') + ror.toFixed(1) + '<\/b>';\n    $('pTime').innerHTML = 'TIME <b>' + mmss(t) + '<\/b>';\n    $('pScore').innerHTML = 'SCORE <b>' + score + '<\/b>';\n    $('gCur').style.left = (clamp(D, 0, 1) * 100) + '%';\n    $('gState').textContent = mode === 'roast' || mode === 'dropping' ? stateWord() : '';\n    var err = mode === 'roast' ? Tm - profT(t, ord) : 0, c = $('cueTxt');\n    $('pTemp').className = 'pill' + (mode === 'roast' ? (Math.abs(err) <= BAND ? ' good' : ' warn') : '');\n    if (mode === 'roast') {\n      if (draftT > 0) c.textContent = draftName;\n      else if (t > ord.tEnd) c.textContent = 'PAST THE PLAN \\u2014 DROP BY COLOR + EAR';\n      else if (err > BAND) c.textContent = 'TOO HOT \\u2014 EASE OFF';\n      else if (err < -BAND) c.textContent = 'TOO COOL \\u2014 MORE HEAT';\n      else c.textContent = 'ON THE BAND \\u2014 HOLD IT';\n    } else c.textContent = 'FIRST CRACK';\n    $('cue').style.display = mode === 'roast' ? '' : 'none';\n  }\n  function syncHeatUI() {\n    $('hsFill').style.width = (hT * 100) + '%'; $('hsKnob').style.left = (hT * 100) + '%';\n    $('hsLbl').textContent = 'HEAT ' + Math.round(hT * 100) + '%';\n  }\n  function drawGraph() {\n    var w = gw.clientWidth, h = gw.clientHeight; if (w < 10 || h < 10) return;\n    var dpr = Math.min(window.devicePixelRatio || 1, 2);\n    if (gcv.width !== Math.round(w * dpr) || gcv.height !== Math.round(h * dpr)) { gcv.width = Math.round(w * dpr); gcv.height = Math.round(h * dpr); }\n    var c = gctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);\n    var L = 34, Rr = 8, Tp = 8, Bm = 16, pw = w - L - Rr, ph = h - Tp - Bm;\n    var tMax = ord.tEnd * 1.35, yMin = 180, yMax = 470;\n    function X(tt) { return L + clamp(tt / tMax, 0, 1) * pw; }\n    function Y(v) { return Tp + (1 - clamp((v - yMin) / (yMax - yMin), 0, 1)) * ph; }\n    c.fillStyle = '#241509'; c.fillRect(L, Tp, pw, ph);\n    c.strokeStyle = 'rgba(255,241,218,.12)'; c.lineWidth = 1; c.fillStyle = 'rgba(255,241,218,.55)'; c.font = '9px monospace'; c.textAlign = 'right';\n    for (var v = 200; v <= 450; v += 50) { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(L + pw, Y(v)); c.stroke(); c.fillText(v + '', L - 3, Y(v) + 3); }\n    c.textAlign = 'center';\n    for (var s = 0; s <= tMax; s += 10) { c.fillText(mmss(s), X(s), h - 4); }\n    // target band\n    c.fillStyle = 'rgba(70,200,90,.28)'; c.beginPath();\n    var st, first = true;\n    for (st = 0; st <= ord.tEnd + 0.01; st += 0.5) { var yy = Y(profT(st, ord) + BAND); if (first) { c.moveTo(X(st), yy); first = false; } else c.lineTo(X(st), yy); }\n    for (st = ord.tEnd; st >= 0; st -= 0.5) c.lineTo(X(st), Y(profT(st, ord) - BAND));\n    c.closePath(); c.fill();\n    c.strokeStyle = 'rgba(120,255,140,.7)'; c.setLineDash([4, 3]); c.beginPath();\n    for (st = 0; st <= ord.tEnd + 0.01; st += 0.5) { if (st === 0) c.moveTo(X(st), Y(profT(st, ord))); else c.lineTo(X(st), Y(profT(st, ord))); }\n    c.stroke(); c.setLineDash([]);\n    // drop flag at the planned finish\n    c.strokeStyle = '#ffd54a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(ord.tEnd), Tp); c.lineTo(X(ord.tEnd), Tp + ph); c.stroke();\n    c.fillStyle = '#ffd54a'; c.font = 'bold 9px monospace'; c.textAlign = 'left'; c.fillText('PLAN: DROP', X(ord.tEnd) + 3, Tp + 10);\n    // crack marks\n    if (fcT >= 0) { c.fillStyle = '#ff9a3a'; c.fillRect(X(fcT) - 1, Tp, 2, ph); c.fillText('1C', X(fcT) + 3, Tp + 22); }\n    // trace\n    c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath();\n    for (var i = 0; i < trace.length; i++) { if (i === 0) c.moveTo(X(trace[i][0]), Y(trace[i][1])); else c.lineTo(X(trace[i][0]), Y(trace[i][1])); }\n    if (mode === 'roast') c.lineTo(X(t), Y(Tm));\n    c.stroke();\n    if (mode === 'roast') { c.fillStyle = '#ff3a2a'; c.beginPath(); c.arc(X(t), Y(Tm), 3.5, 0, Math.PI * 2); c.fill(); }\n    c.strokeStyle = '#c9923a'; c.lineWidth = 1.5; c.strokeRect(L, Tp, pw, ph);\n  }\n\n  /* ---------------------------------------------------------------- bean physics (2-D tumble inside the drum) */\n  function stepBeans(dt) {\n    var dropping = mode === 'dropping', n = beans.length, i, j, b;\n    var sub = 2, h = dt / sub, spin = (mode === 'roast' || mode === 'intro') ? OMEGA : (dropping ? 0.5 : 0.3);\n    for (var s = 0; s < sub; s++) {\n      for (i = 0; i < n; i++) {\n        b = beans[i];\n        if (b.st === 0) {\n          if (b.delay > 0) { b.delay -= h; if (b.delay > 0) continue; }\n          b.m.visible = true;\n          b.vy -= GRAV * h; b.x += b.vx * h; b.y += b.vy * h;\n          var dx = b.x - CX, dy = b.y - CY, d = Math.sqrt(dx * dx + dy * dy) || 0.0001;\n          var door = dropping && dy < 0 && Math.abs(dx) < 0.55;\n          if (d > R - RB) {\n            if (door && d > R + RB) { b.st = 1; b.z = 0.95; b.tx = rnd(-1.7, 1.7); b.ty = TRAY_Y + 0.12 + rnd(0, 0.34) * (1 - Math.pow(b.tx / 1.9, 2)); b.vy = -1; b.vx = (b.tx - b.x) * 1.2; continue; }\n            if (!door) {\n              var nx = dx / d, ny = dy / d; b.x = CX + nx * (R - RB); b.y = CY + ny * (R - RB);\n              var vn = b.vx * nx + b.vy * ny; if (vn > 0) { b.vx -= 1.2 * vn * nx; b.vy -= 1.2 * vn * ny; }\n              var tx = -ny, ty = nx, vt = b.vx * tx + b.vy * ty, k = Math.min(1, (dropping ? 0.5 : 5) * h);\n              var dv = (spin * R - vt) * k; b.vx += tx * dv; b.vy += ty * dv;\n              if (dropping) { b.vx += -nx * 0 + (-(b.x - CX)) * 4 * h; }\n              b.w += (spin * 3 - b.w) * Math.min(1, 3 * h);\n            }\n          }\n        } else if (b.st === 1) {\n          b.vy -= GRAV * 1.4 * h; b.y += b.vy * h; b.x += (b.tx - b.x) * Math.min(1, 5 * h);\n          if (b.y <= b.ty) { b.y = b.ty; b.vy = 0; b.st = 2; b.vx = 0; }\n        }\n      }\n      // bean-bean separation\n      for (i = 0; i < n; i++) {\n        var A = beans[i]; if (A.st !== 0 || !A.m.visible) continue;\n        for (j = i + 1; j < n; j++) {\n          var B = beans[j]; if (B.st !== 0 || !B.m.visible) continue;\n          var ex = B.x - A.x, ey = B.y - A.y, dd = ex * ex + ey * ey, mind = RB * 1.7;\n          if (dd < mind * mind && dd > 1e-6) {\n            var dist = Math.sqrt(dd), ov = (mind - dist) * 0.5, ux = ex / dist, uy = ey / dist;\n            A.x -= ux * ov; A.y -= uy * ov; B.x += ux * ov; B.y += uy * ov;\n            var rv = (B.vx - A.vx) * ux + (B.vy - A.vy) * uy;\n            if (rv < 0) { var imp = rv * 0.55; A.vx += ux * imp; A.vy += uy * imp; B.vx -= ux * imp; B.vy -= uy * imp; }\n          }\n        }\n      }\n    }\n  }\n  function updateBeansVisual(dt) {\n    var puffK = sizeK;\n    for (var i = 0; i < beans.length; i++) {\n      var b = beans[i], m = b.m;\n      if (!m.visible) continue;\n      if (b.st === 0) b.a += b.w * dt * 0.6 + b.vx * dt * 0.2;\n      b.pulse = Math.max(0, b.pulse - dt * 6);\n      var sc = puffK * (1 + b.pulse * 0.4);\n      m.position.set(b.x, b.y, b.st === 0 ? -0.1 + b.z : b.z);\n      m.rotation.z = b.a; m.scale.set(RB * 1.12 * sc, RB * 0.82 * sc, RB * 0.8 * sc);\n      b.mat.color.setHex(colAt(D + b.j));\n    }\n  }\n\n  /* ---------------------------------------------------------------- the roast */\n  function doDrop(auto) {\n    if (mode !== 'roast') return;\n    mode = 'dropping'; dropT = 0; sfxDrop(); setBurn(0);\n    var burnt = D >= 1.0, err = Math.abs(D - ord.Dt);\n    var f = clamp(inBand / ord.tEnd, 0, 1);\n    var trP = Math.round(500 * f), q, dropP, label, col;\n    if (burnt) { dropP = 0; label = 'BURNT!'; col = '#ff5a3a'; q = 0; burntCnt++; }\n    else if (err <= 0.015) { dropP = 500; label = 'PERFECT DROP!'; col = '#8cff5f'; q = 3; }\n    else if (err <= 0.04) { dropP = 400; label = 'GREAT DROP'; col = '#ffd54a'; q = 2; }\n    else if (err <= 0.07) { dropP = 280; label = 'GOOD DROP'; col = '#ffd54a'; q = 1; }\n    else if (err <= 0.12) { dropP = 150; label = D < ord.Dt ? 'A LITTLE UNDER' : 'A LITTLE OVER'; col = '#ffb36a'; q = 1; }\n    else { dropP = 40; label = D < ord.Dt ? 'UNDERDEVELOPED' : 'OVER-ROASTED'; col = '#ff8a6a'; q = 0; }\n    result = { f: f, trP: trP, dropP: dropP, total: trP + dropP, err: err, D: D, label: label, col: col, burnt: burnt, auto: auto, q: q };\n    score += result.total; rows.push({ n: ord.lvl, pts: result.total });\n    toast(label, burnt ? 'SMOKE EVERYWHERE' : 'COLOR OFF TARGET BY ' + Math.round(err * 100) + ' PTS', col, 1500);\n    setTimeout(function () { sfxScore(q); }, 350);\n  }\n  function update(dt) {\n    t += dt;\n    hs += (hT - hs) * (1 - Math.exp(-dt / LAG));\n    // thermal drafts\n    var dv = 0;\n    for (var i = 0; i < drafts.length; i++) {\n      var d = drafts[i];\n      if (!d.done && t >= d.at) { d.done = true; draftT = 4; draftV = d.k[2]; draftName = d.k[0] + ' ' + d.k[1]; toast(d.k[0], d.k[1], d.k[2] < 0 ? '#8fd0ff' : '#ff9a3a', 1300); sfxDraft(); }\n    }\n    if (draftT > 0) { draftT -= dt; dv = draftV * Math.min(1, draftT * 2); }\n    var dT = HMAX * hs - KC * (Tm - AMB) + dv;\n    Tm = clamp(Tm + dT * dt, 150, 540);\n    ror += (dT - ror) * Math.min(1, dt * 3);\n    var pD = D; D += Math.max(0, Tm - 250) / KD * dt;\n    ts += dt; if (ts >= 0.5) { ts = 0; trace.push([t, Tm]); }\n    if (t <= ord.tEnd && Math.abs(Tm - profT(t, ord)) <= BAND) inBand += dt;\n    // cracks\n    if (pD < FC0 && D >= FC0) { fcFlag = 1; fcT = t; toast('FIRST CRACK!', 'LISTEN \\u2014 THE BEANS ARE POPPING', '#ffb347', 1300); }\n    if (pD < FC1 && D >= FC1) { fcFlag = 0; toast('FIRST CRACK ENDS', 'DEVELOPMENT BEGINS', '#ffd54a', 1100); }\n    if (pD < SC0 && D >= SC0) { scFlag = 1; toast('SECOND CRACK!', 'DARK TERRITORY \\u2014 WATCH THE SMOKE', '#ff8a5a', 1300); }\n    sizeK = 1 + 0.2 * clamp((D - 0.36) / 0.14, 0, 1);\n    popAcc += dt * (fcFlag ? 4 + 7 * Math.sin((D - FC0) / (FC1 - FC0) * Math.PI) : 0 + (scFlag ? 11 : 0));\n    while (popAcc >= 1) {\n      popAcc -= 1;\n      var bb = beans[Math.floor(Math.random() * beans.length)]; bb.pulse = 1;\n      if (fcFlag) pop(2200, 0.55, 0.09); else pop(3400, 0.22, 0.05);\n    }\n    setBurn(hs * (0.6 + 0.4 * Math.random()));\n    if (D >= 1.0) doDrop(true);\n    else if (t > ord.tEnd * 1.8) doDrop(true);\n  }\n  function finishBatch() {\n    mode = 'result'; showResult();\n  }\n\n  /* ---------------------------------------------------------------- cards */\n  var card = $('card'), panel = $('panel');\n  function showCard(html) { panel.innerHTML = html; card.classList.remove('hide'); }\n  function hideCard() { card.classList.add('hide'); }\n  function showIntro() {\n    mode = 'intro'; updateHud();\n    showCard('<h1>FIRST CRACK<\/h1><div class=\"sub\">CAPITOL GROUNDS SMALL-BATCH ROASTER<\/div>' +\n      '<p>Three orders, one drum. Slide the <b>HEAT<\/b> so the temperature trace stays inside the <b style=\"color:#8cff9a\">green band<\/b> &mdash; but watch for cold drafts and gas flare-ups.<\/p>' +\n      '<p>Then <b>DROP<\/b> the beans when their color hits the <b>white target box<\/b> on the roast meter. Listen: <b>first crack<\/b> is the rolling pops, <b>second crack<\/b> the soft crackle. Wait too long and it\\u2019s charcoal.<\/p>' +\n      '<p class=\"keys\">&uarr;/&darr; or W/S = heat &nbsp;&middot;&nbsp; SPACE = drop &nbsp;&middot;&nbsp; or use the slider + DROP button<\/p>' +\n      (bestTot ? '<p class=\"keys\">BEST: ' + bestTot + '<\/p>' : '') +\n      '<div id=\"go\">FIRE UP THE ROASTER<\/div>');\n    bindGo();\n  }\n  function showBatchIntro() {\n    mode = 'ready'; updateHud();\n    showCard('<h1>ORDER ' + (oIdx + 1) + '<\/h1><div class=\"sub\">' + ord.lvl + '<\/div>' +\n      '<div class=\"cmp\"><div><i style=\"background:' + css(colAt(ord.Dt)) + '\"><\/i><span>TARGET<\/span><\/div><\/div>' +\n      '<p><b>' + ord.name + '<\/b><br>' + ord.who + '<\/p>' +\n      '<p class=\"keys\">Follow the green band. Drop when the red arrow reaches the white box.<\/p>' +\n      '<div id=\"go\">CHARGE THE DRUM<\/div>');\n    bindGo();\n  }\n  function showResult() {\n    var r = result, last = oIdx >= ORDERS.length - 1;\n    showCard('<h1 style=\"font-size:clamp(20px,6vw,28px)\">' + r.label + '<\/h1><div class=\"sub\">ORDER ' + (oIdx + 1) + ' \\u2014 ' + ord.lvl + '<\/div>' +\n      '<div class=\"cmp\"><div><i style=\"background:' + css(colAt(ord.Dt)) + '\"><\/i><span>TARGET<\/span><\/div><div><i style=\"background:' + css(colAt(r.D)) + '\"><\/i><span>YOUR ROAST<\/span><\/div><\/div>' +\n      '<table><tr><td>Held the band<\/td><td>' + Math.round(r.f * 100) + '% &rarr; ' + r.trP + '<\/td><\/tr><tr><td>Drop accuracy<\/td><td>' + (r.burnt ? 'burnt' : Math.round(r.err * 100) + ' off') + ' &rarr; ' + r.dropP + '<\/td><\/tr><tr><td><b>Batch total<\/b><\/td><td>' + r.total + '<\/td><\/tr><\/table>' +\n      '<div id=\"go\">' + (last ? 'SEE FINAL SCORE' : 'NEXT ORDER') + '<\/div>');\n    $('go').addEventListener('pointerup', function (e) { e.preventDefault(); audioInit(); if (last) showFinal(); else { oIdx++; resetBatch(); showBatchIntro(); } });\n  }\n  function showFinal() {\n    mode = 'final';\n    var newBest = score > bestTot;\n    if (newBest) { bestTot = score; try { localStorage.setItem('cg_first_crack_best', String(bestTot)); } catch (e) { } }\n    var rank = score >= 2600 ? 'GOLD DOME LEGEND' : score >= 2100 ? 'ROASTMASTER' : score >= 1500 ? 'HEAD BARISTA' : score >= 900 ? 'HOME ROASTER' : 'GREEN BEAN';\n    var tbl = '<table>'; for (var i = 0; i < rows.length; i++) tbl += '<tr><td>' + rows[i].n + '<\/td><td>' + rows[i].pts + '<\/td><\/tr>'; tbl += '<\/table>';\n    showCard('<h1>ROAST DAY DONE<\/h1><div class=\"sub\">THE CAPITOL RUNS ON YOUR COFFEE<\/div><div class=\"big\">' + score + '<\/div><div class=\"rank\">' + rank + (newBest ? ' \\u2014 NEW BEST!' : '') + '<\/div>' + tbl + '<p class=\"keys\">BEST: ' + bestTot + '<\/p><div id=\"go\">ROAST AGAIN<\/div>');\n    $('go').addEventListener('pointerup', function (e) { e.preventDefault(); audioInit(); score = 0; rows = []; burntCnt = 0; oIdx = 0; resetBatch(); showBatchIntro(); });\n    sfxScore(score >= 1500 ? 3 : 2);\n  }\n  function bindGo() {\n    var g = $('go'); if (!g) return;\n    g.addEventListener('pointerup', function (e) {\n      e.preventDefault(); audioInit();\n      if (mode === 'intro') { score = 0; rows = []; oIdx = 0; resetBatch(); showBatchIntro(); }\n      else if (mode === 'ready') { hideCard(); startRoast(); }\n    });\n  }\n  function startRoast() { mode = 'roast'; updateHud(); canvas.focus(); }\n\n  /* ---------------------------------------------------------------- input */\n  function setHeat(v) { hT = clamp(Math.round(v * 100) / 100, 0, 1); syncHeatUI(); }\n  var hsEl = $('hs'), hsDrag = false;\n  function heatFromEvent(e) { var r = hsEl.getBoundingClientRect(); setHeat((e.clientX - r.left) / r.width); }\n  hsEl.addEventListener('pointerdown', function (e) { e.preventDefault(); audioInit(); hsDrag = true; try { hsEl.setPointerCapture(e.pointerId); } catch (x) { } heatFromEvent(e); });\n  hsEl.addEventListener('pointermove', function (e) { if (hsDrag) heatFromEvent(e); });\n  function hsEnd() { hsDrag = false; }\n  hsEl.addEventListener('pointerup', hsEnd); hsEl.addEventListener('pointercancel', hsEnd); hsEl.addEventListener('lostpointercapture', hsEnd);\n  var holdTimer = null;\n  function holdBtn(id, dir) {\n    var b = $(id);\n    function stop() { b.classList.remove('on'); if (holdTimer) { clearInterval(holdTimer); holdTimer = null; } }\n    b.addEventListener('pointerdown', function (e) {\n      e.preventDefault(); audioInit(); b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (x) { }\n      setHeat(hT + dir * 0.05); if (holdTimer) clearInterval(holdTimer);\n      holdTimer = setInterval(function () { setHeat(hT + dir * 0.03); }, 90);\n    });\n    b.addEventListener('pointerup', stop); b.addEventListener('pointercancel', stop); b.addEventListener('lostpointercapture', stop);\n  }\n  holdBtn('bUp', 1); holdBtn('bDn', -1);\n  $('bDrop').addEventListener('pointerdown', function (e) { e.preventDefault(); audioInit(); if (mode === 'roast') doDrop(false); });\n  canvas.addEventListener('pointerdown', function () { audioInit(); try { canvas.focus(); } catch (x) { } });\n  $('snd').addEventListener('pointerup', function (e) {\n    e.preventDefault(); muted = !muted; $('snd').textContent = muted ? 'SND OFF' : 'SND ON';\n    if (master) master.gain.value = muted ? 0 : 0.85; if (muted) setBurn(0); else audioInit();\n  });\n  window.addEventListener('keydown', function (e) {\n    var k = (e.key || '').toLowerCase();\n    if (k === 'escape') { e.preventDefault(); tellParentClose(); return; }\n    audioInit();\n    if (k === 'arrowup' || k === 'w' || k === 'arrowright' || k === 'd') { e.preventDefault(); setHeat(hT + 0.05); }\n    else if (k === 'arrowdown' || k === 's' || k === 'arrowleft' || k === 'a') { e.preventDefault(); setHeat(hT - 0.05); }\n    else if (k === ' ' || k === 'enter') {\n      e.preventDefault();\n      if (mode === 'roast') doDrop(false);\n      else if (!card.classList.contains('hide')) { var g = $('go'); if (g) g.dispatchEvent(new Event('pointerup')); }\n    } else if (k === 'm') { muted = !muted; $('snd').textContent = muted ? 'SND OFF' : 'SND ON'; if (master) master.gain.value = muted ? 0 : 0.85; }\n  });\n  document.addEventListener('visibilitychange', function () { if (document.hidden) setBurn(0); });\n\n  /* ---------------------------------------------------------------- visuals */\n  var flick = 0;\n  function visuals(dt) {\n    flick += dt * 18;\n    drum.rotation.z += (mode === 'roast' || mode === 'intro' || mode === 'ready' ? OMEGA : 0.4) * dt;\n    for (var i = 0; i < flames.length; i++) {\n      var f = flames[i], lvl = (mode === 'roast') ? hs : (mode === 'intro' || mode === 'ready') ? 0.12 : 0.05;\n      f.scale.y = 0.08 + lvl * (0.95 + 0.28 * Math.sin(flick + i * 1.7)); f.scale.x = 0.6 + lvl * 0.5;\n      f.position.y = -3.78 + f.scale.y * 0.5; f.material.opacity = 0.25 + lvl * 0.75;\n    }\n    var frac = clamp((Tm - 150) / 330, 0, 1); needlePivot.rotation.z = -((-135 + frac * 270) * Math.PI / 180);\n    var smk = mode === 'roast' || mode === 'dropping' ? clamp((D - 0.12) / 0.7, 0.08, 1) : 0.05;\n    var hot = clamp((D - 0.7) / 0.3, 0, 1);\n    for (var p = 0; p < puffs.length; p++) {\n      var pf = puffs[p]; pf.age += dt; if (pf.age > pf.life) { pf.age = 0; pf.dx = rnd(-0.2, 0.3); }\n      var u = pf.age / pf.life;\n      pf.m.position.set(3.1 + pf.dx * u * 2.4, 4.55 + u * 1.6, 0.7);\n      var sz = 0.35 + u * 1.2 + smk * 0.4; pf.m.scale.set(sz, sz, 1);\n      pf.m.material.opacity = Math.sin(u * Math.PI) * (0.1 + smk * 0.55);\n      var g = Math.round(lerp(235, 60, hot)); pf.m.material.color.setRGB(g / 255, g / 255, Math.round(lerp(240, 70, hot)) / 255);\n    }\n    // the drop: remaining beans are forced out of the door, then the card\n    if (mode === 'dropping') {\n      dropT += dt;\n      if (dropT > 1.3) { for (var b = 0; b < beans.length; b++) { var bb = beans[b]; if (bb.st === 0 && dropT > 1.3 + b * 0.012) { bb.st = 1; bb.z = 0.95; bb.tx = rnd(-1.7, 1.7); bb.ty = TRAY_Y + 0.12 + rnd(0, 0.34) * (1 - Math.pow(bb.tx / 1.9, 2)); bb.vy = -1; bb.vx = 0; } } }\n      var allDone = true; for (var q = 0; q < beans.length; q++) if (beans[q].st !== 2) { allDone = false; break; }\n      if (allDone && dropT > 1.2 || dropT > 3.6) { finishBatch(); }\n    }\n  }\n\n  /* ---------------------------------------------------------------- sizing + loop */\n  var _lookAt = new T.Vector3();\n  function resize() {\n    var st = $('stage'), w = Math.max(1, st.clientWidth), h = Math.max(1, st.clientHeight);\n    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));\n    renderer.setSize(w, h, false);\n    var aspect = w / h, fov = 40, tn = Math.tan(fov * Math.PI / 360);\n    var cb = -5.45, ct = 5.6, Hc = ct - cb, Wc = 9.4;             // the whole roaster + tray + smoke must fit\n    var Sh = Hc, Sw = Wc / aspect;\n    var S = Math.max(Sh, Sw);\n    var cy = (cb + ct) / 2, D2 = (S / 2) / tn;\n    camera.aspect = aspect; camera.fov = fov; camera.near = 0.1; camera.far = 220;\n    camera.position.set(0, cy, D2); _lookAt.set(0, cy, 0); camera.lookAt(_lookAt);\n    camera.updateProjectionMatrix(); camera.updateMatrixWorld();\n    drawGraph();\n  }\n  window.addEventListener('resize', resize);\n  window.addEventListener('orientationchange', function () { setTimeout(resize, 120); setTimeout(resize, 450); });\n  try { if (window.ResizeObserver) new ResizeObserver(resize).observe($('stage')); } catch (e) { /* fine */ }\n\n  oIdx = 0; resetBatch();\n  for (var si = 0; si < beans.length; si++) { beans[si].m.visible = false; }\n  resize(); showIntro();\n  var last = 0, gAcc = 0;\n  function frame(ts2) {\n    window.requestAnimationFrame(frame);\n    var dt = Math.min(0.05, (ts2 - last) / 1000 || 0.016); last = ts2;\n    if (mode === 'roast') update(dt);\n    if (mode === 'roast' || mode === 'dropping') stepBeans(dt);\n    visuals(dt); updateBeansVisual(dt);\n    gAcc += dt; if (gAcc > 0.08) { gAcc = 0; drawGraph(); updateHud(); }\n    renderer.render(scene, camera);\n  }\n  window.requestAnimationFrame(frame);\n}\n})();\n<\/script>\n<\/body><\/html>\n";
+let firstCrackOverlayEl = null, firstCrackOverlayFrame = null;
+let firstCrackReturnState = 'play';
+let firstCrackHistoryPushed = false; // mirrors tareWeightHistoryPushed -- see openFirstCrackApp()/closeFirstCrackApp()
+let firstCrackOpenToken = 0;         // bumped on every open/close so a pending (waiting-for-Three.js) launch can be cancelled
+
+function createFirstCrackOverlay() {
+  const style = document.createElement('style');
+  style.textContent = `
+    #firstCrackApp {
+      position: fixed; inset: 0; z-index: 1000;
+      background: #000;
+      display: none; flex-direction: column;
+      box-sizing: border-box;
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+    #firstCrackApp.open { display: flex; }
+    #firstCrackApp .fc-bar {
+      flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 10px 14px;
+      background: linear-gradient(#8a5a2c, #5a3418);
+      border-bottom: 2px solid #e8c98a;
+      padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    }
+    #firstCrackApp .fc-title {
+      color: #fff1da; font: bold 14px monospace; letter-spacing: 0.5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #firstCrackApp .fc-close {
+      flex: 0 0 auto; cursor: pointer;
+      background: rgba(232,201,138,0.18);
+      border: 1.5px solid rgba(232,201,138,0.95);
+      color: #fff1da; border-radius: 8px;
+      padding: 7px 16px; font: bold 13px monospace; white-space: nowrap;
+      -webkit-user-select: none; user-select: none;
+    }
+    #firstCrackApp .fc-close:active { background: rgba(232,201,138,0.5); }
+    #firstCrackApp iframe {
+      flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #1d130b;
+    }
+    @media (max-height: 480px) {
+      #firstCrackApp .fc-bar { padding: 4px 12px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); }
+      #firstCrackApp .fc-title { font-size: 12px; }
+      #firstCrackApp .fc-close { padding: 4px 12px; font-size: 12px; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  firstCrackOverlayEl = document.createElement('div');
+  firstCrackOverlayEl.id = 'firstCrackApp';
+
+  const bar = document.createElement('div');
+  bar.className = 'fc-bar';
+  const title = document.createElement('div');
+  title.className = 'fc-title';
+  title.textContent = 'FIRST CRACK \u2014 ROAST THE BEANS';
+  const closeBtn = document.createElement('div');
+  closeBtn.className = 'fc-close';
+  closeBtn.textContent = '\u2190 BACK TO CAPITOL GROUNDS';
+  bindTap(closeBtn, closeFirstCrackApp);
+  bar.appendChild(title);
+  bar.appendChild(closeBtn);
+
+  firstCrackOverlayFrame = document.createElement('iframe');
+  firstCrackOverlayFrame.setAttribute('allow', 'autoplay');
+
+  firstCrackOverlayEl.appendChild(bar);
+  firstCrackOverlayEl.appendChild(firstCrackOverlayFrame);
+  document.body.appendChild(firstCrackOverlayEl);
+
+  // [Esc] pressed while the iframe itself has keyboard focus never reaches this page's keydown
+  // handler, so the app posts a message instead (see tellParentClose() inside FIRST_CRACK_HTML).
+  window.addEventListener('message', (e) => {
+    if (!firstCrackOverlayFrame || e.source !== firstCrackOverlayFrame.contentWindow) return;
+    if (e.data && e.data.firstcrack === 'close' && state === 'firstCrackApp') closeFirstCrackApp();
+  });
+}
+createFirstCrackOverlay();
+
+// Opens the First Crack overlay and switches state to 'firstCrackApp'. Called from MINIGAME_ACTIONS.firstcrack (E on the roaster stand
+// inside CAPITOL GROUNDS, or tapping its floating sign). Same lazy vendored-Three.js wait as openTareWeightApp(): Three.js is a local file
+// so this is near-instant, even offline.
+function openFirstCrackApp() {
+  firstCrackReturnState = state;
+  firstCrackOverlayEl.classList.add('open');
+  state = 'firstCrackApp';
+  const token = ++firstCrackOpenToken;
+  loadThreeJS();
+  let waited = 0;
+  const launch = () => {
+    if (token !== firstCrackOpenToken || state !== 'firstCrackApp') return;
+    firstCrackOverlayFrame.addEventListener('load', () => {
+      try { firstCrackOverlayFrame.contentWindow.focus(); } catch (e) { /* a tap will focus it */ }
+    }, { once: true });
+    firstCrackOverlayFrame.srcdoc = FIRST_CRACK_HTML;
+  };
+  const wait = () => {
+    if (token !== firstCrackOpenToken || state !== 'firstCrackApp') return;
+    if (window.THREE || threeLoadState === 'error' || waited > 8000) { launch(); return; }
+    waited += 50;
+    setTimeout(wait, 50);
+  };
+  wait();
+  // Throwaway history entry so the browser/OS back gesture closes the overlay instead of leaving the game.
+  history.pushState({ firstCrackApp: true }, '');
+  firstCrackHistoryPushed = true;
+}
+
+// Tears the iframe back down (which also stops its audio and render loop) and returns to the coffee shop floor.
+// fromPopState: true when the browser's back button already consumed the history entry, so history.back() must not
+// be called again.
+function closeFirstCrackApp(fromPopState) {
+  firstCrackOpenToken++;
+  if (state !== 'firstCrackApp') return;
+  firstCrackOverlayEl.classList.remove('open');
+  firstCrackOverlayFrame.removeAttribute('srcdoc');
+  firstCrackOverlayFrame.src = 'about:blank';
+  reclaimGameFocus(firstCrackOverlayFrame);
+  state = firstCrackReturnState;
+  if (!fromPopState && firstCrackHistoryPushed) {
+    firstCrackHistoryPushed = false;
+    history.back();
+  } else {
+    firstCrackHistoryPushed = false;
+  }
+}
+
+
 // ---------------------------------------------------------------- DOUGH TOSS overlay (MONTPELIER, POSITIVE PIE)
 // DOUGH TOSS -- a 3D pizza-dough toss-and-catch game. The ticket wants a pie of an exact size (10-18 inches): HOLD to charge a toss (the
 // power meter sweeps up and back; releasing in the green zone is a CLEAN toss -- less drift and a bit more stretch -- and the red tip is
@@ -33276,6 +33435,8 @@ window.addEventListener('popstate', () => {
     closeSpectrogramApp(true);
   } else if (state === 'tareWeightApp') {
     closeTareWeightApp(true);
+  } else if (state === 'firstCrackApp') {
+    closeFirstCrackApp(true);
   } else if (state === 'doughTossApp') {
     closeDoughTossApp(true);
   } else if (state === 'runTableApp') {
@@ -33306,7 +33467,7 @@ canvas.addEventListener('pointerdown', (e) => {
     const vx = (e.clientX - rect.left) * (canvas.width / rect.width);
     const vy = (e.clientY - rect.top) * (canvas.height / rect.height);
     handleStuTap(vx, vy);
-  } else if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'waveformLabApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
+  } else if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'waveformLabApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'firstCrackApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
     // The DOM overlay sits on top of (and outside) the canvas while an
     // instrument/the chess app/the beat bot/the organ/mini golf/the
     // blackbook/Gator Grooves/Vinyl Snake/Bayou Break Station/Gator Jam
@@ -33951,6 +34112,10 @@ function update(dt) {
     // DOM overlay owns input; its own back button and [Esc] close it, and the on-screen [X]
     // touch button still works via buyPressed.
     if (buyPressed) closeSpectrogramApp();
+  } else if (state === 'firstCrackApp') {
+    // Same reasoning as 'tareWeightApp': the DOM overlay (see createFirstCrackOverlay()) owns input; its own back button and
+    // [Esc] close it, and the on-screen [X] touch button still works via buyPressed.
+    if (buyPressed) closeFirstCrackApp();
   } else if (state === 'tareWeightApp') {
     // Same reasoning as 'goldenGlowApp': the DOM overlay (see createTareWeightOverlay()) owns input; its own back button and
     // [Esc] close it, and the on-screen [X] touch button still works via buyPressed.
@@ -36728,6 +36893,104 @@ function drawMinigameTareWeight(wx, wy, time, seed, label) {
   return { cx, cy, hw: W / 2 + 14, hh: H / 2 + 34 };
 }
 
+// Alternate mini-game marker used when a map entry sets `icon: 'firstcrack'` (FIRST CRACK, the 3D coffee-roasting game on the roaster stand
+// inside CAPITOL GROUNDS in MONTPELIER) -- same bob/label/hitbox contract as drawMinigameTareWeight() above. Drawn as a little floating
+// dark-wood plate on a thin post: a round brass porthole with a handful of beans that slowly go green -> tan -> brown -> near-black over a
+// ~6 s loop, a flickering burner flame underneath and a curl of smoke from the chimney once they are dark, so it reads as \"come roast some
+// coffee.\" `time` is in seconds.
+function drawMinigameFirstCrack(wx, wy, time, seed, label) {
+  const s = MINIGAME_OBJECT_SCALE;
+  const bob = Math.sin(time * 3 + seed) * 3;
+  const W = 42 * s, H = 38 * s;
+  const cx = wx, cy = wy - 48 + bob;
+  const GOLD = '#e8a21a';
+  const top = cy - H / 2;
+  ctx.save();
+
+  // thin post connecting the plate down to the floor
+  ctx.strokeStyle = '#3a2210';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(wx, cy + H / 2);
+  ctx.lineTo(wx, wy - 14);
+  ctx.stroke();
+
+  // dark wood plate with a golden rim
+  ctx.fillStyle = '#2a190d';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(cx - W / 2, top, W, H, 4 * s); else ctx.rect(cx - W / 2, top, W, H);
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = GOLD;
+  ctx.stroke();
+
+  // the roast cycle: green -> yellow -> tan -> brown -> near-black, then start over
+  const cyc = (time * 0.17 + seed * 0.11) % 1;
+  const stops = [[0, [134, 161, 79]], [0.25, [196, 154, 82]], [0.55, [125, 78, 38]], [0.85, [58, 37, 20]], [1, [19, 11, 6]]];
+  let col = stops[stops.length - 1][1];
+  for (let i = 1; i < stops.length; i++) {
+    if (cyc <= stops[i][0]) {
+      const a = stops[i - 1], b = stops[i], f = (cyc - a[0]) / (b[0] - a[0]);
+      col = [0, 1, 2].map((k) => Math.round(a[1][k] + (b[1][k] - a[1][k]) * f));
+      break;
+    }
+  }
+  const beanCol = 'rgb(' + col[0] + ',' + col[1] + ',' + col[2] + ')';
+
+  // brass porthole with a dark drum behind it
+  const pcx = cx, pcy = top + 15 * s, pr = 11 * s;
+  ctx.fillStyle = '#c9923a';
+  ctx.beginPath(); ctx.arc(pcx, pcy, pr + 2 * s, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3a2110';
+  ctx.beginPath(); ctx.arc(pcx, pcy, pr, 0, Math.PI * 2); ctx.fill();
+
+  // tumbling beans (small ovals that circle the lower half of the drum)
+  ctx.fillStyle = beanCol;
+  for (let k = 0; k < 7; k++) {
+    const an = time * 1.6 + k * 0.9 + seed;
+    const rr = pr * (0.35 + 0.35 * ((k * 37) % 10) / 10);
+    const bx = pcx + Math.cos(an) * rr * 0.9;
+    const by = pcy + Math.abs(Math.sin(an)) * rr * 0.75 - pr * 0.05;
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 2.4 * s, 1.7 * s, an, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // glass glint
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath(); ctx.ellipse(pcx - 4 * s, pcy - 5 * s, 4 * s, 2 * s, -0.6, 0, Math.PI * 2); ctx.fill();
+
+  // flickering burner flame under the porthole
+  const fl = 2.2 * s + Math.sin(time * 14 + seed) * 0.9 * s;
+  for (let k = -1; k <= 1; k++) {
+    ctx.fillStyle = k === 0 ? '#ffd54a' : '#ff8a1a';
+    ctx.beginPath();
+    ctx.moveTo(pcx + k * 5 * s - 1.8 * s, top + H - 4 * s);
+    ctx.quadraticCurveTo(pcx + k * 5 * s, top + H - 4 * s - fl * 1.6, pcx + k * 5 * s + 1.8 * s, top + H - 4 * s);
+    ctx.fill();
+  }
+
+  // a curl of smoke once the beans are dark
+  if (cyc > 0.7) {
+    const sm = Math.min(1, (cyc - 0.7) / 0.25);
+    ctx.strokeStyle = 'rgba(210,210,215,' + (0.55 * sm).toFixed(2) + ')';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx + W / 2 - 5 * s, top + 2 * s);
+    ctx.quadraticCurveTo(cx + W / 2 - 1 * s + Math.sin(time * 3) * 2, top - 5 * s, cx + W / 2 - 6 * s, top - 11 * s);
+    ctx.stroke();
+  }
+
+  // floating label -- flashes between the label and the tap hint
+  const flashOnLabel = Math.floor(time / 1.4) % 2 === 0;
+  ctx.fillStyle = GOLD;
+  ctx.font = `bold ${Math.round(9 * s)}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillText(flashOnLabel ? (label || 'MINI-GAME') : 'TAP TO OPEN', cx, top - 10 * s);
+  ctx.restore();
+
+  return { cx, cy, hw: W / 2 + 14, hh: H / 2 + 34 };
+}
+
 // Alternate mini-game marker used when a map entry sets `icon: 'doughtoss'` (DOUGH TOSS, the 3D pizza-dough toss-and-catch game on
 // the dough prep bench inside POSITIVE PIE in MONTPELIER) -- same bob/label/hitbox contract as drawMinigameTareWeight() above. Drawn as
 // a little floating dark plate on a thin post: a pair of fists tosses a ball of dough that spins wider as it rises and settles back
@@ -37388,7 +37651,7 @@ function render(time) {
     drawSplash();
     return;
   }
-  if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'characterIntro' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'waveformLabApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
+  if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'characterIntro' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'waveformLabApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'firstCrackApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
     // Same reasoning as the labApp overlay: a DOM element (the <video>,
     // see createCharacterIntroOverlay(), the chess <iframe>, see
     // createChessOverlay(), the beat bot <iframe>, see
@@ -37454,6 +37717,7 @@ function render(time) {
   drawTiles(map, time, camX, camY);
   if (map.outside) {
     drawBuildings(map);
+    if (map.palette && map.palette.winter) drawWinterRoofSnow(map, camX, camY);
     if (map.swamp) drawSwampDecorations(time, map, camX, camY);
     else if (map.skatepark) drawSkateparkDecorations(time, map, camX, camY);
     else if (map.winooski) drawWinooskiDecorations(time, map, camX, camY);
@@ -37461,6 +37725,7 @@ function render(time) {
     else drawTownDecorations(time);
     drawAmbient();
     if (map.palette && map.palette.autumn) drawAutumnLeaves(time, camX, camY);
+    else if (map.palette && map.palette.winter) drawWinterSnow(time, camX, camY);
   }
   if (map.darkClub) drawNectarsInterior(time);
   if (map.pizzaShop) drawJuniorsInterior(time);
@@ -37583,6 +37848,8 @@ function render(time) {
         ? drawMinigameSpectrogram(wx, wy, time, seed, mg.label)
         : mg.icon === 'tareweight'
         ? drawMinigameTareWeight(wx, wy, time, seed, mg.label)
+        : mg.icon === 'firstcrack'
+        ? drawMinigameFirstCrack(wx, wy, time, seed, mg.label)
         : mg.icon === 'doughtoss'
         ? drawMinigameDoughToss(wx, wy, time, seed, mg.label)
         : mg.icon === 'pooltable'
@@ -37654,7 +37921,11 @@ function render(time) {
 }
 
 // ---------------------------------------------------------------- tiles
+// true while drawing a winter map (set at the top of drawTiles(), read by the helpers that
+// don't get the map passed in: drawSkateConcrete(), drawStadium(), drawFountainArea()).
+var _winterTiles = false;
 function drawTiles(map, time, camX = 0, camY = 0) {
+  _winterTiles = !!(map.palette && map.palette.winter);
   // Camera culling: only draw tiles that are actually on screen. This keeps
   // per-frame work bounded no matter how big the map is — the #1 way to grow
   // worlds without lag.
@@ -37677,7 +37948,7 @@ function drawTiles(map, time, camX = 0, camY = 0) {
         if (h % 5 === 0) {
           // small grass tuft (stem + lighter tip) instead of a flat dot
           const tx2 = px + (h % 20), ty2 = py + (h % 22);
-          ctx.fillStyle = (p && p.autumn) ? '#6e5426' : p ? p.leafDark : '#2e6428';
+          ctx.fillStyle = (p && p.autumn) ? '#6e5426' : (p && p.winter) ? '#7b6a48' : p ? p.leafDark : '#2e6428';
           ctx.fillRect(tx2, ty2, 2, 4);
           ctx.fillStyle = p ? p.groundDot : '#54a046';
           ctx.fillRect(tx2, ty2 - 1, 2, 2);
@@ -37690,6 +37961,20 @@ function drawTiles(map, time, camX = 0, camY = 0) {
           if (h % 2 === 0) {
             ctx.fillStyle = AUTUMN_LEAF_COLORS[(h >> 6) % AUTUMN_LEAF_COLORS.length];
             ctx.fillRect(px + ((h >> 11) % 26), py + ((h >> 14) % 26), 3, 3);
+          }
+        }
+        if (p && p.winter && ch !== 'r' && ch !== '~') {
+          // wind-sculpted drifts: a soft blue shadow under a bright crest, plus a few glints
+          if (h % 4 === 0) {
+            const dx = (h >> 4) % 14, dy = (h >> 8) % 16;
+            ctx.fillStyle = 'rgba(150,176,208,0.30)';
+            ctx.fillRect(px + dx, py + dy + 3, 14, 4);
+            ctx.fillStyle = 'rgba(255,255,255,0.9)';
+            ctx.fillRect(px + dx + 1, py + dy, 12, 3);
+          }
+          if (h % 9 === 0) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px + ((h >> 6) % 28), py + ((h >> 10) % 28), 2, 2);
           }
         }
       } else {
@@ -37716,10 +38001,17 @@ function drawTiles(map, time, camX = 0, camY = 0) {
           // simplified, lighter road surface — flat color with a single
           // soft edge shade instead of layered insets/speckle, so the
           // street grid stays calm and doesn't compete with the map
-          ctx.fillStyle = '#9a98a0';
+          ctx.fillStyle = _winterTiles ? '#8d8f99' : '#9a98a0';
           ctx.fillRect(px, py, TILE, TILE);
           ctx.fillStyle = 'rgba(0,0,0,0.06)';
           ctx.fillRect(px, py + TILE - 2, TILE, 2);
+          if (_winterTiles) {
+            // plowed + salted: wet dark asphalt with patches of leftover slush and snow
+            ctx.fillStyle = 'rgba(255,255,255,0.55)';
+            if (h % 3 === 0) ctx.fillRect(px + ((h >> 3) % 20), py + ((h >> 7) % 26), 10 + (h % 8), 3);
+            if (h % 5 === 0) ctx.fillRect(px + ((h >> 5) % 24), py + ((h >> 9) % 24), 5, 2);
+            if (h % 7 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px, py + ((h >> 4) % 28), TILE, 2); }
+          }
           break;
         }
         case '#': drawTree(px, py, map); break;
@@ -37767,6 +38059,26 @@ function drawTiles(map, time, camX = 0, camY = 0) {
         case 'I': drawSantosStuPortalDoor(px, py, tx, ty, time, h); break;
         case '~': {
           const p = map.palette;
+          if (p && p.winter) {
+            // frozen over: a pale ice sheet with a soft sheen and a few static cracks (no ripples)
+            ctx.fillStyle = p.water;
+            ctx.fillRect(px, py, TILE, TILE);
+            ctx.fillStyle = 'rgba(0,0,0,0.10)';
+            ctx.fillRect(px, py + TILE - 8, TILE, 8);
+            ctx.fillStyle = p.waterHi;
+            ctx.fillRect(px + 3 + (h % 8), py + 5 + ((h >> 3) % 6), 12, 2);
+            ctx.fillRect(px + 14 + ((h >> 5) % 8), py + 18 + ((h >> 7) % 6), 8, 2);
+            if (h % 3 === 0) {
+              ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(px + 4 + (h % 10), py + 2);
+              ctx.lineTo(px + 12 + ((h >> 3) % 10), py + 14);
+              ctx.lineTo(px + 8 + ((h >> 6) % 12), py + 30);
+              ctx.stroke();
+            }
+            break;
+          }
           ctx.fillStyle = p ? p.water : '#3060b0';
           ctx.fillRect(px, py, TILE, TILE);
           ctx.fillStyle = 'rgba(0,0,0,0.12)';
@@ -38666,6 +38978,7 @@ const AUTUMN_TREE_SETS = [
 
 function drawTree(px, py, map) {
   const p = map && map.palette;
+  if (p && p.winter) { drawWinterTree(px, py); return; }
   const autumn = !!(p && p.autumn);
   const th = autumn ? hash2(px >> 5, py >> 5) : 0;
   const aset = autumn ? AUTUMN_TREE_SETS[th % AUTUMN_TREE_SETS.length] : null;
@@ -38742,12 +39055,173 @@ function drawAutumnLeaves(time, camX, camY) {
   }
 }
 
+
+// ---------------------------------------------------------------- WINTER (Vermont snow season)
+// Used by the BURLINGTON, WINOOSKI and SKATEPARK main maps (`palette.winter`).
+function winTri(x1, y1, x2, y2, x3, y3, fill) {
+  ctx.fillStyle = fill;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill();
+}
+
+// One 32x32 tile tree: ~60% snow-laden evergreens (three tiers, snow on each), ~40% bare
+// hardwoods with snow resting along the branches. Deterministic per tree via hash2().
+function drawWinterTree(px, py) {
+  const th = hash2(px >> 5, py >> 5);
+  const outline = '#10151a';
+  // soft blue ground shadow
+  ctx.fillStyle = 'rgba(40,60,90,0.22)';
+  ctx.beginPath(); ctx.ellipse(px + 16, py + 29, 12, 4, 0, 0, Math.PI * 2); ctx.fill();
+  if (th % 5 < 3) {
+    // ---- snowy evergreen
+    ctx.fillStyle = outline; ctx.fillRect(px + 13, py + 23, 6, 9);
+    ctx.fillStyle = '#4a3220'; ctx.fillRect(px + 14, py + 23, 4, 8);
+    const tiers = [[2, 13, 7], [8, 20, 10], [14, 27, 13]];   // [apex y, base y, half-width]
+    for (const [ty, by, hw] of tiers) {
+      const mid = ty + (by - ty) * 0.52;                      // where the snow cap ends
+      winTri(px + 16, py + ty - 1, px + 16 - hw - 1, py + by + 1, px + 16 + hw + 1, py + by + 1, outline);
+      winTri(px + 16, py + ty, px + 16 - hw, py + by, px + 16 + hw, py + by, '#1f4a35');
+      winTri(px + 16, py + ty, px + 16 - hw, py + by, px + 16, py + by, '#2e6a48');
+      // snow cap (lit left, bluish-shaded right) + snow clumped on the branch tips
+      winTri(px + 16, py + ty, px + 16 - hw * 0.64, py + mid, px + 16 + hw * 0.64, py + mid, '#f4f8fb');
+      winTri(px + 16, py + ty, px + 16, py + mid, px + 16 + hw * 0.64, py + mid, '#cfdcea');
+      ctx.fillStyle = '#f4f8fb';
+      ctx.fillRect(px + 16 - hw + 2, py + by - 3, 5, 2);
+      ctx.fillRect(px + 16 + hw - 7, py + by - 3, 5, 2);
+      if (th % 2 === 0) ctx.fillRect(px + 16 - 2, py + by - 2, 4, 2);
+    }
+  } else {
+    // ---- bare hardwood with snow on its branches
+    ctx.fillStyle = outline; ctx.fillRect(px + 12, py + 14, 8, 18);
+    ctx.fillStyle = '#5a4030'; ctx.fillRect(px + 13, py + 14, 6, 17);
+    ctx.fillStyle = '#463024'; ctx.fillRect(px + 13, py + 14, 2, 17);
+    ctx.fillStyle = '#e8f0f6'; ctx.fillRect(px + 18, py + 17, 1, 10);       // snow stuck to the trunk
+    const j = th % 3;                                                        // a little variety per tree
+    const br = [
+      [16, 16, 7 + j, 5], [16, 16, 25 - j, 6], [16, 12, 16, 1 + j], [16, 21, 5, 13 + j], [16, 19, 27, 12 - j],
+      [11 + j, 10, 6, 6], [21 - j, 10, 26, 4],
+    ];
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = outline; ctx.lineWidth = 4;
+    ctx.beginPath(); for (const b of br) { ctx.moveTo(px + b[0], py + b[1]); ctx.lineTo(px + b[2], py + b[3]); } ctx.stroke();
+    ctx.strokeStyle = '#5a4030'; ctx.lineWidth = 2;
+    ctx.beginPath(); for (const b of br) { ctx.moveTo(px + b[0], py + b[1]); ctx.lineTo(px + b[2], py + b[3]); } ctx.stroke();
+    ctx.strokeStyle = '#f4f8fb'; ctx.lineWidth = 1.5;                       // snow along the tops of the branches
+    ctx.beginPath(); for (const b of br) { ctx.moveTo(px + b[0], py + b[1] - 2); ctx.lineTo(px + b[2], py + b[3] - 2); } ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#ffffff';
+    for (const b of br) ctx.fillRect(px + b[2] - 2, py + b[3] - 3, 4, 2);   // a cap of snow on each twig tip
+  }
+  // snow mound at the base
+  ctx.fillStyle = '#c9d8e6'; ctx.beginPath(); ctx.ellipse(px + 16, py + 31, 10, 3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f4f8fb'; ctx.beginPath(); ctx.ellipse(px + 16, py + 30, 9, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+}
+
+// Snow falling over the map: three depth layers (small/slow/faint up to big/fast/bright) swaying
+// in a slowly swelling breeze, under a faint cold overcast wash. World space, like the autumn
+// leaves. Deterministic per-flake motion from `time` -- no state, no allocations.
+function drawWinterSnow(time, camX, camY) {
+  ctx.fillStyle = 'rgba(120,150,195,0.10)';
+  ctx.fillRect(camX, camY, VIEW_W, VIEW_H);
+  const gust = Math.sin(time * 0.35) * 14 + Math.sin(time * 0.9) * 6;
+  for (let i = 0; i < 150; i++) {
+    const layer = i % 3;                                  // 0 far, 1 mid, 2 near
+    const seed = i * 12.9898;
+    const speed = 26 + layer * 22 + (i % 7) * 3;
+    const size = 2 + layer;
+    const y = ((time * speed + i * 97) % (VIEW_H + 20)) - 10;
+    const x = ((i * 167 + time * (10 + layer * 6)) % (VIEW_W + 40)) - 20
+      + Math.sin(time * (0.7 + (i % 5) * 0.2) + seed) * (10 + layer * 4) + gust * (layer + 1) * 0.4;
+    const fx = Math.round(camX + x), fy = Math.round(camY + y);
+    ctx.globalAlpha = 0.28;                               // faint blue edge so flakes still read over the snow
+    ctx.fillStyle = '#5a78a8';
+    ctx.fillRect(fx + 1, fy + 1, size, size);
+    ctx.globalAlpha = 0.6 + layer * 0.2;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(fx, fy, size, size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Snow caps, drifts and icicles on every building's roof band (drawBuildings() paints roofs as a
+// full-width band across the top of each building, TILE + 8 px tall). Runs right after
+// drawBuildings(), before the per-shop exteriors, and is culled to the camera.
+function drawWinterRoofSnow(map, camX, camY) {
+  for (const b of map.buildings) {
+    if (b.mill || b.montScenery) continue;
+    const px = b.x * TILE, py = b.y * TILE, w = b.w * TILE;
+    if (px > camX + VIEW_W + 8 || px + w < camX - 8 || py > camY + VIEW_H + 8 || py + TILE + 30 < camY) continue;
+    // thick ridge snow along the top edge, with a bumpy lower edge
+    ctx.fillStyle = '#f1f6fa';
+    ctx.fillRect(px - 2, py - 3, w + 4, 8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(px - 2, py - 3, w + 4, 2);
+    for (let x = 0; x < w; x += 8) {
+      const hh = hash2(b.x * 8 + (x >> 3), b.y);
+      const len = 4 + (hh % 5);
+      ctx.fillStyle = '#f1f6fa';
+      ctx.fillRect(px + x, py + 5, 8, len);
+      ctx.fillStyle = '#c9d8e6';
+      ctx.fillRect(px + x, py + 5 + len, 8, 2);
+    }
+    // patches of snow left on the roof body
+    for (let x = 6; x < w - 8; x += 14) {
+      const hh = hash2(b.x * 16 + (x >> 2), b.y + 7);
+      if (hh % 3 === 0) continue;
+      ctx.fillStyle = 'rgba(244,248,252,0.85)';
+      ctx.fillRect(px + x, py + 14 + (hh % 14), 8 + (hh % 8), 3);
+    }
+    // a lip of snow on the eave, with icicles hanging off it
+    ctx.fillStyle = '#e8f0f6';
+    ctx.fillRect(px - 1, py + TILE + 4, w + 2, 3);
+    const iy = py + TILE + 11;
+    for (let x = 8; x < w - 8; x += 12 + (hash2(b.x + x, b.y) % 10)) {
+      const len = 4 + (hash2(x, b.y * 3) % 6);
+      ctx.fillStyle = '#dff0fa';
+      ctx.beginPath(); ctx.moveTo(px + x, iy); ctx.lineTo(px + x + 3, iy); ctx.lineTo(px + x + 1.5, iy + len); ctx.closePath(); ctx.fill();
+    }
+  }
+}
+
+// Ice-fishing shacks out on the frozen lake (the SKATEPARK map's winter stand-in for the
+// sailboats). Tile coords are the old boat spots, which are kept clear of the two piers.
+function drawIceFishingShacks(time, camX, camY) {
+  const shacks = [[5, 4, '#a8452f'], [17, 5, '#3a6ab0'], [31, 5, '#c9a23a'], [46, 5, '#4a8a5a']];
+  for (const [sx, sy, wall] of shacks) {
+    const px = sx * TILE + TILE / 2, py = sy * TILE + TILE / 2;
+    if (px < camX - 50 || px > camX + VIEW_W + 50 || py < camY - 60 || py > camY + VIEW_H + 40) continue;
+    ctx.fillStyle = 'rgba(40,60,90,0.22)';
+    ctx.beginPath(); ctx.ellipse(px, py + 11, 17, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1c140f'; ctx.fillRect(px - 12, py - 7, 24, 18);          // outline
+    ctx.fillStyle = wall; ctx.fillRect(px - 11, py - 6, 22, 16);                // walls
+    ctx.fillStyle = shadeColor(wall, -28); ctx.fillRect(px + 6, py - 6, 5, 16); // shaded side
+    ctx.fillStyle = '#2a1c12'; ctx.fillRect(px - 6, py + 1, 7, 9);              // door
+    ctx.fillStyle = '#ffe9a0'; ctx.fillRect(px + 2, py - 2, 5, 5);              // little window
+    ctx.fillStyle = '#c9d8e6'; ctx.fillRect(px - 14, py - 9, 28, 6);            // snow roof (shadow edge)
+    ctx.fillStyle = '#f4f8fb'; ctx.fillRect(px - 14, py - 12, 28, 6);
+    ctx.fillStyle = '#3a3a40'; ctx.fillRect(px + 6, py - 18, 3, 7);             // stovepipe
+    const rise = (time * 9 + sx * 5) % 14;                                      // a curl of woodsmoke
+    ctx.fillStyle = 'rgba(235,240,248,' + (0.6 - rise * 0.04).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(px + 7.5 + Math.sin(time * 1.5 + rise * 0.4) * 2, py - 20 - rise, 2 + rise * 0.12, 0, Math.PI * 2); ctx.fill();
+    // an ice-fishing hole next to the shack, with a snowy rim
+    ctx.fillStyle = '#f4f8fb'; ctx.beginPath(); ctx.ellipse(px - 22, py + 10, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#26425c'; ctx.beginPath(); ctx.ellipse(px - 22, py + 10, 4, 2, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
 // Plaza concrete for the skatepark: a flat grey slab with expansion joints
 // every few tiles and the occasional chip/scuff so it isn't a flat fill.
 function drawSkateConcrete(px, py, tx, ty) {
   const h = hash2(tx, ty);
   ctx.fillStyle = (h % 6 === 0) ? '#aeaca7' : (h % 3 === 0) ? '#b6b4af' : '#bbb9b4';
   ctx.fillRect(px, py, TILE, TILE);
+  if (_winterTiles) {
+    // mostly plowed: just a light dusting and a few drift crumbs, so the concrete lines stay readable
+    ctx.fillStyle = 'rgba(244,248,252,0.55)';
+    if (h % 3 === 0) ctx.fillRect(px + (h % 16), py + ((h >> 4) % 20), 12 + (h % 8), 4);
+    if (h % 7 === 0) ctx.fillRect(px, py, TILE, 3);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    if (h % 5 === 0) ctx.fillRect(px + ((h >> 3) % 26), py + ((h >> 7) % 26), 3, 2);
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.10)';
   if (tx % 4 === 0) ctx.fillRect(px, py, 1, TILE);
   if (ty % 4 === 0) ctx.fillRect(px, py, TILE, 1);
@@ -43954,9 +44428,10 @@ function drawWinooskiConcertLights(time, wk, seen) {
 // the shared glow sprites), so it costs a handful of drawImage calls per frame.
 // Set WINOOSKI_NIGHT to false to get the plain daytime look back.
 const WINOOSKI_NIGHT = true;
-// AUTUMN: a warm plum-brown dusk instead of the old deep blue (was 'rgba(8,12,46,0.64)'), and a
-// touch lighter, so the red/orange/gold foliage and golden grass don't get crushed to mud.
-const WIN_NIGHT_TINT = 'rgba(36,16,34,0.56)';
+// WINTER: a cold blue snow-night instead of the autumn plum-brown dusk (autumn was
+// 'rgba(36,16,34,0.56)'), kept a touch light so the snowfield still glows and the pines don't
+// get crushed to black.
+const WIN_NIGHT_TINT = 'rgba(16,24,62,0.52)';
 const winNightCanvas = document.createElement('canvas');
 winNightCanvas.width = VIEW_W; winNightCanvas.height = VIEW_H;
 const winNightCtx = winNightCanvas.getContext('2d');
@@ -44182,6 +44657,15 @@ function drawWinooskiNight(time, map, camX, camY) {
   for (let i = 0; i < lamps.length; i++) {
     const [lx, ly] = lamps[i];
     if (!seen(lx, ly, 30)) continue;
+    if (map.palette && map.palette.winter) {
+      // winter: no moths -- snowflakes swirl down through each lamp's glow instead
+      for (let m = 0; m < 6; m++) {
+        const fall = (time * (14 + m * 3) + m * 11 + i * 7) % 44;
+        ctx.globalAlpha = 0.9 * (1 - fall / 44);
+        ctx.fillRect(lx + Math.sin(time * (1.1 + m * 0.3) + m * 2 + i) * (9 + m * 1.5) + (m - 3) * 3, ly - 18 + fall, 2, 2);
+      }
+      continue;
+    }
     for (let m = 0; m < 3; m++) {
       const a = time * (1.6 + m * 0.7) + i * 1.9 + m * 2.3;
       const r = 9 + 6 * Math.sin(time * 0.9 + m * 1.7 + i);
@@ -44377,7 +44861,8 @@ function drawWinooskiOverhead(time, map, camX, camY) {
 function drawSkateparkDecorations(time, map, camX, camY) {
   // sailboats out on the lake (tile coords, kept clear of the two piers)
   const boats = [[5, 4, '#e8e4dc'], [17, 5, '#d8483a'], [25, 2, '#e8e4dc'], [31, 5, '#3a6ab0'], [46, 5, '#e8e4dc']];
-  for (const [bx, by, sail] of boats) {
+  const winter = !!(map.palette && map.palette.winter);
+  for (const [bx, by, sail] of (winter ? [] : boats)) {
     const px = bx * TILE + TILE / 2, py = by * TILE + TILE / 2 + Math.sin(time * 1.6 + bx) * 2;
     if (px < camX - 40 || px > camX + VIEW_W + 40 || py < camY - 60 || py > camY + VIEW_H + 40) continue;
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -44392,6 +44877,7 @@ function drawSkateparkDecorations(time, map, camX, camY) {
     ctx.fillStyle = shadeColor(sail, -25);
     ctx.beginPath(); ctx.moveTo(px - 2, py - 15); ctx.lineTo(px - 10, py); ctx.lineTo(px - 2, py); ctx.closePath(); ctx.fill();
   }
+  if (winter) drawIceFishingShacks(time, camX, camY);
   // lamp posts along the top edge of the promenade + benches on its bottom edge
   for (let tx = 4; tx < map.w; tx += 8) {
     const px = tx * TILE + TILE / 2, py = 9 * TILE;
@@ -44402,6 +44888,7 @@ function drawSkateparkDecorations(time, map, camX, camY) {
     ctx.fillRect(px - 4, py - 12, 8, 7);
     ctx.fillStyle = '#2a2c32';
     ctx.fillRect(px - 5, py - 14, 10, 3);
+    if (winter) { ctx.fillStyle = '#f4f8fb'; ctx.fillRect(px - 6, py - 17, 12, 4); ctx.fillRect(px - 3, py - 19, 6, 2); }
   }
   for (let tx = 8; tx < map.w - 4; tx += 12) {
     const px = tx * TILE, py = 11 * TILE + 8;
@@ -44414,6 +44901,7 @@ function drawSkateparkDecorations(time, map, camX, camY) {
     ctx.fillStyle = '#2a2c32';
     ctx.fillRect(px + 3, py + 12, 3, 6);
     ctx.fillRect(px + 38, py + 12, 3, 6);
+    if (winter) { ctx.fillStyle = '#f4f8fb'; ctx.fillRect(px - 1, py + 1, 46, 4); ctx.fillStyle = '#c9d8e6'; ctx.fillRect(px - 1, py + 5, 46, 1); }
   }
   if (map.foamBrewers) drawFoamBrewersExterior(time, map);
   if (map.svExterior) drawSpeakingVolumesExterior(time, map);
@@ -52433,8 +52921,8 @@ function drawStadium() {
   const GREEN_MD = '#1c4a30';
   const GREEN_LT = '#2c6b45';
   const GOLD     = '#e0b030';
-  const PITCH    = '#2d8a3e';
-  const PITCH_LN = 'rgba(255,255,255,0.85)';
+  const PITCH    = _winterTiles ? '#e4edf4' : '#2d8a3e';            // snow-covered in winter
+  const PITCH_LN = _winterTiles ? 'rgba(90,125,170,0.85)' : 'rgba(255,255,255,0.85)';
 
   ctx.save();
   // Clip to (slightly beyond) the stadium's solid footprint — this is what
@@ -52777,7 +53265,7 @@ function drawFountainArea(time) {
   ctx.fill();
   
   // Water (blue with shimmer)
-  ctx.fillStyle = '#4890d0';
+  ctx.fillStyle = _winterTiles ? '#b9d6e8' : '#4890d0';              // frozen solid in winter
   ctx.beginPath();
   ctx.arc(fountainX, fountainY, fountainR - 4, 0, Math.PI * 2);
   ctx.fill();
@@ -52793,7 +53281,13 @@ function drawFountainArea(time) {
   ctx.fillStyle = '#5a5a5e';
   ctx.fillRect(fountainX - 2, fountainY - 8, 4, 8);
   
-  // Water spray (animated)
+  // Water spray (animated) -- frozen in winter: just a snow cap on the spout
+  if (_winterTiles) {
+    ctx.fillStyle = '#f4f8fb';
+    ctx.fillRect(fountainX - 4, fountainY - 11, 8, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(fountainX - 3, fountainY - 12, 6, 2);
+  } else {
   ctx.save();
   ctx.fillStyle = 'rgba(180,220,255,0.6)';
   const spray = Math.sin(time * 4) * 2;
@@ -52802,6 +53296,7 @@ function drawFountainArea(time) {
   ctx.fillRect(fountainX - 3, fountainY - 10 - spray, 1, 3);
   ctx.fillRect(fountainX + 2, fountainY - 10 - spray, 1, 3);
   ctx.restore();
+  }
   
   // Bench (right side of patio)
   const benchX = baseX + patioW - TILE - 10;
