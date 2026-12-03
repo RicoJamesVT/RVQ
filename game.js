@@ -14570,6 +14570,14 @@ aliceImg.src = 'assets/alice.png';
 const timImg = new Image();
 timImg.src = 'assets/tim.png';
 
+// KENDRA -- the keeper of POSITIVE PIE, the pizza + live-music joint in MONTPELIER (Level 5). She runs the show, always
+// supports the independent Montpelier scene and community, and has hosted shows at this spot for a lot of years.
+// Pixel-art sprite: gray curly updo with a red polka-dot bandana, gold hoop earrings, a red tee under a cream apron with a
+// pizza-slice patch, blue jeans and red-and-white high-tops. Drawn as a shop keeper (see keeperImgs.KENDRA below), not a
+// roaming npc, so she doesn't need an entry in SHOP_NPC_IMAGES. Sprite is assets/kendra.png.
+const kendraImg = new Image();
+kendraImg.src = 'assets/kendra.png';
+
 // THE AZTEXT -- the VT hip hop duo and local legends, rocking the stage at THE
 // MONKEY HOUSE in WINOOSKI (Level 4). PRO (aka "Pro Knows Music") is on the left
 // in the teal cap, grey v-neck and black backpack; LEARIC is on the right in the
@@ -18784,7 +18792,7 @@ const shops = {
     crateSpots: [[1, 5], [12, 4]],
     crates: [ { cgSeed: 0 }, { cgSeed: 1 } ],
   }),
-  // POSITIVE PIE -- the pizza + live-music joint on MONTPELIER's Main Street (N5 block; door at (50, 23), see makeMontpelier() +
+  // POSITIVE PIE -- the pizza + live-music joint on MONTPELIER's Main Street (keeper: KENDRA, sprite assets/kendra.png -- see keeperImgs.KENDRA) (N5 block; door at (50, 23), see makeMontpelier() +
   // drawMontpelierPositivePie()). `world: 'montpelier'` ties it to that level. `positivePie: true` gets its own interior
   // (drawPositivePieInterior), modeled on the dining-room photo: terracotta faux-finish walls, stained concrete, dark wood tables
   // with black napkins, black ladder-back chairs, a raised stage with a magenta back panel + colored globe lights + PA speakers,
@@ -18818,17 +18826,19 @@ const shops = {
       { id: 'songmaker', tx: 10, ty: 2, label: 'SONG MAKER', icon: 'songmaker' },
       { id: 'doughtoss', tx: 7, ty: 2, label: 'DOUGH TOSS', icon: 'doughtoss' },
     ],
-    keeper: { x: 3, y: 2, name: 'THE PIE MAKER', shirt: '#1e1e22', skin: '#d9a47c',
+    keeper: { x: 3, y: 2, name: 'KENDRA', shirt: '#c8302a', skin: '#d9a47c',
       lines: [
-        'Welcome to Positive Pie. Slices at the counter, whole pies to the tables, music on the stage in back.',
-        'Yes, that is a real brick oven behind me. It runs hot all day. Do not lean on it. Everybody leans on it once.',
-        'Order at the counter, grab a table, and a black napkin shows up like magic. We went with black so the sauce does not show.',
-        'See the stage? Bands play back there most nights. Pizza and live music. That is the whole idea, and it has not failed us yet.',
-        'The steel bench by the oven is the dough station. Grab a ball and toss it. Spin it wide, catch it on your fists, hit the size on the ticket. Do not drop it. Gravity is undefeated.',
-        'The red wall behind the stage is soundproofing. It is also the best seat in the house for the lights. Look at those globes.',
-        'Slice of the day is in the case. If it is gone, I am already making another. That is my whole job and I love it.',
-        'Looking for records? Buch Spieler, west end of Main Street. Take a slice for the walk. Do not drip on the vinyl.',
-        'Montpelier is the smallest capital in the country and half the legislature eats here. Try not to talk politics near the oven.',
+        "Hey, welcome in! I'm Kendra. I run the show at Positive Pie. Slices at the counter, whole pies to the tables, music on the stage in back.",
+        "I've been hosting shows on that stage for a lot of years now. Local bands, touring bands, open mics, a birthday party that turned into a full set. If it's got a pulse and an amp, it's welcome here.",
+        "Montpelier's got a real independent scene, and I'm going to keep backing it as long as I've got an oven. Musicians, artists, the little shops on Main Street. We look out for each other around here.",
+        "Yes, that is a real brick oven behind me. It runs hot all day. Do not lean on it. Everybody leans on it once.",
+        "Order at the counter, grab a table, and a black napkin shows up like magic. We went with black so the sauce does not show.",
+        "See the stage? Bands play back there most nights. Pizza and live music. That is the whole idea, and it has not failed us yet.",
+        "The steel bench by the oven is the dough station. Grab a ball and toss it. Spin it wide, catch it on your fists, hit the size on the ticket. Do not drop it. Gravity is undefeated.",
+        "The red wall behind the stage is soundproofing. It is also the best seat in the house for the lights. Look at those globes.",
+        "Slice of the day is in the case. If it is gone, I am already making another. That is my whole job and I love it.",
+        "Looking for records? Buch Spieler, west end of Main Street. Take a slice for the walk. Do not drip on the vinyl.",
+        "Montpelier is the smallest capital in the country and half the legislature eats here. Try not to talk politics near the oven.",
       ] },
     crateSpots: [[1, 7], [12, 7]],
     crates: [ { ppSeed: 0 }, { ppSeed: 1 } ],
@@ -42361,7 +42371,7 @@ function drawMontpelierPositivePie(px, py, w, h) {
 // speakers, and a beer-tap bar. A brick pizza oven (with a live fire) and a chalkboard menu sit behind the counter.
 // Static art is painted once into a cached canvas by paintPositivePieInterior(); drawPositivePieInterior() blits it, then
 // animates the globes, stage light, oven fire, steam and dust.
-// Tile map (14x10, TILE = 32): back-wall row 1 solid; tap cooler (1,2)(2,2), PIE MAKER (3,2), register (4,2), brick oven
+// Tile map (14x10, TILE = 32): back-wall row 1 solid; tap cooler (1,2)(2,2), KENDRA (3,2), register (4,2), brick oven
 // (5,2)(6,2); counter = row 3 cols 2-6; dough prep bench (7,2); PA speaker (8,2); stage deck (9..11, 2..3, walkable); PA stack (12,2)(12,3); dining
 // tables (2,5)(4,5)(9,5)(11,5)(3,8)(10,8). Exit = (6,9).
 function paintPositivePieInterior(c) {
@@ -59180,6 +59190,8 @@ keeperImgs.THALIA = thaliaImg;
 keeperImgs.ALICE = aliceImg;
 // CAPITOL GROUNDS' keeper, TIM -- same idea as ALICE above (art declared up with the other pre-drawn characters).
 keeperImgs.TIM = timImg;
+// POSITIVE PIE's keeper, KENDRA -- same idea as TIM above (art declared up with the other pre-drawn characters).
+keeperImgs.KENDRA = kendraImg;
 // THE VERMONT STATE HOUSE's keeper, THE OLD STATESMAN -- same idea as WES above. His sprite is
 // assets/bernie.png (the same file hangs in the portrait frame inside the State House); a second Image
 // is declared here so this registration doesn't depend on declaration order. Cached by the browser, so
