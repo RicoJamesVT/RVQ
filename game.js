@@ -14543,6 +14543,15 @@ glenImg.src = 'assets/glen.png';
 const lauraImg = new Image();
 lauraImg.src = 'assets/laura.png';
 
+// THALIA -- the keeper of CHARLIE-O'S WORLD FAMOUS in MONTPELIER (Level 5). She just moved to the area from
+// Manchester, NH, and she's excited to dive in and learn about the local scene & artist community here in
+// Montpelier. Pixel-art sprite: wild hot-pink spiky hair, silver hoop earrings, a skull tank top under a black
+// work apron (bottle opener, pens and a red bar rag in the pocket), skull-and-crossbones arm tattoo, studded
+// wristbands, ripped blue jeans and black-and-white high-tops. Drawn as a shop keeper (see keeperImgs.THALIA
+// below), not a roaming npc, so she doesn't need an entry in SHOP_NPC_IMAGES. Sprite is assets/thalia.png.
+const thaliaImg = new Image();
+thaliaImg.src = 'assets/thalia.png';
+
 // THE AZTEXT -- the VT hip hop duo and local legends, rocking the stage at THE
 // MONKEY HOUSE in WINOOSKI (Level 4). PRO (aka "Pro Knows Music") is on the left
 // in the teal cap, grey v-neck and black backpack; LEARIC is on the right in the
@@ -18665,7 +18674,7 @@ const shops = {
   // braided rug and a live four-piece band (guitar, sax, vibraphone, drums) set up in the back. Solid props are plain tiles
   // the painter dresses up: blockTiles = back-wall row (1..12,1), the stage (1..7,2), keg end of the bar (8,2), bar stools
   // (9,4)(11,4), sticker cabinet (1,4)(1,5), booth (12,6)(12,7); extraTables = high-tops (3,6)(10,7). The bar counter is row 3
-  // cols 9-12 (tableRange) with the BARTENDER at (11,2); the stage front (row 3, cols 1-7) is walkable. Clear of the door
+  // cols 9-12 (tableRange) with the keeper, THALIA (sprite assets/thalia.png -- see keeperImgs.THALIA), at (11,2); the stage front (row 3, cols 1-7) is walkable. Clear of the door
   // (6,9) and the spawn (6.5,7.5).
   // DIG CRATES: two, on the open floor along the side walls -- (1,7) west, below the sticker cabinet, and (12,8) in the south-east
   // corner, below the booth (`crateSpots`). One is junk (coSeed 0) and one holds Montpelier Record 3 (`record: 'montHorns'`);
@@ -18691,17 +18700,17 @@ const shops = {
       { id: 'runthetable', tx: 8, ty: 5, label: 'RUN THE TABLE', icon: 'pooltable',
         alsoTiles: [[7, 5], [9, 5], [7, 6], [8, 6], [9, 6]] },
     ],
-    keeper: { x: 11, y: 2, name: 'THE BARTENDER', shirt: '#1f1f24', skin: '#e0b090',
+    keeper: { x: 11, y: 2, name: 'THALIA', shirt: '#1f1f24', skin: '#e0a060',
       lines: [
-        "Welcome to Charlie-O's. Grab a stool, any stool. Nobody's keeping score.",
-        "World famous? That's what the sign says. Baptised by fire, still a dive for nice people. That's the whole pitch.",
-        "Mind the band. Guitar, sax, vibes and a drummer who hits things for a living. No cover, but the jar by the register eats dollars.",
-        "Look at the walls. Every sticker is somebody's band that played here, or wanted to. Add yours to the cabinet by the stage.",
-        "Vibraphone in a bar this size. Don't ask me how it fit through the door. We took the hinges off.",
-        "Cold beer, cheap beer, local beer. If you want fancy, there's a place down the street with a menu longer than this wall.",
-        "High-tops in the middle, booth by the wall. The booth is bad luck for anyone who skips a round.",
-        "Looking for records? Try the shop up the block. Down here we just play them. Loud.",
-        "Pool table's in the middle. Six balls, sixteen shots, no excuses. Run the table and I'll pretend I saw nothing.",
+        "Hey! Welcome to Charlie-O's. I'm Thalia. I just moved up from Manchester, NH, so yes, I'm still learning where everything is. Including the bathroom.",
+        "New to Montpelier, but I'm all in. I want to know every band, every artist, every weirdo who makes things around here. Who should I know? Seriously, tell me.",
+        "Look at the walls. Every sticker is somebody's band that played here, or wanted to. Add yours to the cabinet by the stage. I'm learning the names one sticker at a time.",
+        "Live band every night, no cover. Guitar, sax, vibes and a drummer who hits things for a living. Back in Manchester I would have killed for a room like this.",
+        "Vibraphone in a bar this size! Don't ask me how it fit through the door. Somebody told me they took the hinges off. This town is my kind of crazy.",
+        "Everyone keeps telling me to check out the record shop up the block. Digging crates, local artists, the whole scene. I'm going on my day off. Come with me?",
+        "The community here is no joke. Screenprinters, musicians, painters, all of them know each other. Back home it took me years to find my people. Here it took about a week.",
+        "Pool table's in the middle. Six balls, sixteen shots, no excuses. Run the table and I'll buy you a ginger ale. I'm hustling a little, but I'm new, so cut me slack.",
+        "Cold beer, cheap beer, local beer. I'm working my way through the Vermont list. So far, the dive bar wins. Don't tell the fancy place down the street.",
       ] },
     crateSpots: [[1, 7], [12, 8]],
     crates: [ { coSeed: 0 }, { record: 'montHorns' } ],
@@ -41553,7 +41562,7 @@ function drawMontpelierCharlieOs(px, py, w, h) {
 // once into a cached canvas by paintCharlieOsInterior(); drawCharlieOsInterior() blits it, then animates the band, stage
 // lights, string lights, neon and music notes.
 // Tile map (14x10, TILE = 32): back-wall row 1 is solid; the stage (1..7, row 2) is solid -- the band lives there, and the
-// stage front (row 3) is walkable; the bar is on the right: BARTENDER at (11,2), counter = row 3 cols 9-12, stools (9,4)(11,4),
+// stage front (row 3) is walkable; the bar is on the right: THALIA (keeper) at (11,2), counter = row 3 cols 9-12, stools (9,4)(11,4),
 // keg end (8,2); sticker cabinet (1,4)(1,5); high-tops (3,6)(10,7); booth (12,6)(12,7); pool table (7..9, 5..6) -- RUN THE TABLE.
 // Exit = (6,9). Two dig crates at (1,7) and (12,8) are drawn by the generic crate prop (one holds Record 3, montHorns).
 function paintCharlieOsInterior(c) {
@@ -59141,6 +59150,8 @@ keeperImgs.WILL = willImg;
 keeperImgs.WES = wesImg;
 // THREE PENNY TAPROOM's keeper, GLEN -- same idea as WES above.
 keeperImgs.GLEN = glenImg;
+// CHARLIE-O'S' keeper, THALIA -- same idea as GLEN above (art declared up with the other pre-drawn characters).
+keeperImgs.THALIA = thaliaImg;
 // THE VERMONT STATE HOUSE's keeper, THE OLD STATESMAN -- same idea as WES above. His sprite is
 // assets/bernie.png (the same file hangs in the portrait frame inside the State House); a second Image
 // is declared here so this registration doesn't depend on declaration order. Cached by the browser, so
