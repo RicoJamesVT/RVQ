@@ -14561,6 +14561,15 @@ thaliaImg.src = 'assets/thalia.png';
 const aliceImg = new Image();
 aliceImg.src = 'assets/alice.png';
 
+// TIM -- the keeper of CAPITOL GROUNDS, the coffee shop in MONTPELIER (Level 5). He runs the show, loves coffee and
+// the beautiful mountains of Vermont, and he's an avid cross country skier who always knows all the best secret spots.
+// Pixel-art sprite: dark brown knit beanie with a coffee-cup patch, gray sideburns and a gray goatee, a black long-sleeve
+// under a forest-green barista apron (cream coffee-cup logo, front pocket, white bar towel), blue jeans and black-and-white
+// high-tops. Drawn as a shop keeper (see keeperImgs.TIM below), not a roaming npc, so he doesn't need an entry in
+// SHOP_NPC_IMAGES. Sprite is assets/tim.png.
+const timImg = new Image();
+timImg.src = 'assets/tim.png';
+
 // THE AZTEXT -- the VT hip hop duo and local legends, rocking the stage at THE
 // MONKEY HOUSE in WINOOSKI (Level 4). PRO (aka "Pro Knows Music") is on the left
 // in the teal cap, grey v-neck and black backpack; LEARIC is on the right in the
@@ -18735,7 +18744,7 @@ const shops = {
   // plain tiles the painter dresses up: blockTiles = the whole back-wall row (1..12,1), back-bar cabinet (3,2)(4,2), grinder
   // (6,2), espresso machine (7,2)(8,2), woodstove (11,2) + wood box (12,2), take-a-book shelf (1,2)(1,3)(1,4), loveseat
   // (12,5)(12,6), armchair (10,6), fern (2,8), floor lamp (12,8); extraTables = cafe tables (3,6)(8,6) + coffee table (11,6).
-  // The counter is row 3 cols 3-8 (tableRange) with the BARISTA at (5,2). Clear of the door (6,9) and the spawn (6.5,7.5).
+  // The counter is row 3 cols 3-8 (tableRange) with TIM (keeper, sprite assets/tim.png -- see keeperImgs.TIM) at (5,2). Clear of the door (6,9) and the spawn (6.5,7.5).
   // Two junk-only dig crates (c.cgSeed, see CAPITOL_GROUNDS_JUNK) at (1,5) and (12,4): (1,5) sits under the take-a-book shelf, reached
   // from (2,5) and (1,6); (12,4) sits beside the loveseat, reached from (11,4) and (12,3). None of the hunted records is ever in
   // them, so shuffleRecordCrates() skips this room.
@@ -18756,18 +18765,21 @@ const shops = {
     minigames: [
       { id: 'firstcrack', tx: 1, ty: 7, label: 'FIRST CRACK', icon: 'firstcrack' },
     ],
-    keeper: { x: 5, y: 2, name: 'THE BARISTA', shirt: '#3c5a46', skin: '#e6bb98',
+    keeper: { x: 5, y: 2, name: 'TIM', shirt: '#2f5d34', skin: '#e8a060',
       lines: [
-        'Welcome to Capitol Grounds. Pastries, breakfast, lunch, and coffee strong enough to run a legislature.',
-        'Yes, we are named for the building up the street. Half of our regulars work under that gold dome. The other half are here to complain about the half that do.',
-        'Try the maple latte. Real Vermont syrup, none of that fake stuff. Our reputation depends on it and so does my tip jar.',
-        'The pastry case is baked fresh every morning. If the cardamom buns are gone, you slept in. That is not my fault.',
-        'The woodstove goes on in October and does not stop until the snow does. Take the seat by the fire. Just do not wake the dog. He works nights.',
-        'See the little gold dome out the window? You can watch the whole workday from that window. Nobody ever looks like they are in a hurry. It is a small capital. There is nowhere to hurry to.',
-        'There is a shelf of books by the door. Take one, leave one. The honor system is alive and well in Vermont. Mostly.',
-        'The bulletin board has everything: farmers market, trail work days at Hubbard Park, a lost mitten. Somebody always finds the mitten.',
-        'Looking for records? Try Buch Spieler, up Main Street. Take your coffee with you. Just bring back the mug.',
-        'Those two crates of vinyl are the regulars\' donations. Folk, jazz, a lot of coffee rings. Dig all you want, but if you are after something rare, you are in the wrong cafe.',
+        "Welcome to Capitol Grounds! I'm Tim, and I run the show around here. Pull up a seat. The coffee's hot and the woodstove's hotter.",
+        "Yes, we're named for the building up the street. Half my regulars work under that gold dome. The other half come in to complain about the half that do.",
+        "Try the maple latte. Real Vermont syrup, none of that fake stuff. Coffee is my whole life, and I'll talk about it all day if you let me.",
+        "Look out the window. Gold dome up front, green mountains behind it. I have been staring at that view for years and it has never once gotten old.",
+        "I'm out on cross country skis every chance I get. Dawn patrol before opening, moonlight laps after close. Nothing clears the head like gliding through quiet woods.",
+        "Secret ski spots? Sure, I know a few. Old logging roads, hidden meadows, a ridge where the snow stays powder for days. Buy a latte, be nice, and I might point you the right way.",
+        "The best tracks are always the ones nobody told you about. Follow the creek out of town, keep the hills on your left, and bring a thermos. That's all I'm saying.",
+        "The pastry case is baked fresh every morning. If the cardamom buns are gone, you slept in. That is not my fault.",
+        "Woodstove goes on in October and does not stop until the snow does. Take the seat by the fire. Just do not wake the dog. He works nights.",
+        "There's a shelf of books by the door. Take one, leave one. The honor system is alive and well in Vermont. Mostly.",
+        "The bulletin board has everything: farmers market, trail work days at Hubbard Park, a lost mitten. Somebody always finds the mitten.",
+        "Looking for records? Try Buch Spieler, up Main Street. Take your coffee with you. Just bring back the mug.",
+        "Those two crates of vinyl are the regulars' donations. Folk, jazz, a lot of coffee rings. Dig all you want, but if you're after something rare, you're in the wrong cafe.",
       ] },
     crateSpots: [[1, 5], [12, 4]],
     crates: [ { cgSeed: 0 }, { cgSeed: 1 } ],
@@ -41971,7 +41983,7 @@ function drawMontpelierCapitolGrounds(px, py, w, h) {
 // loveseat / armchair lounge on a braided rug, two cafe tables and a community corkboard. Static art is painted once into a
 // cached canvas by paintCapitolGroundsInterior(); drawCapitolGroundsInterior() blits it, then animates the string lights, stove
 // fire, steam, window light, sleeping dog and dust.
-// Tile map (14x10, TILE = 32): back-wall row 1 solid; back-bar cabinet (3,2)(4,2), BARISTA (5,2), grinder (6,2), espresso
+// Tile map (14x10, TILE = 32): back-wall row 1 solid; back-bar cabinet (3,2)(4,2), TIM (5,2), grinder (6,2), espresso
 // machine (7,2)(8,2); counter = row 3 cols 3-8; woodstove (11,2) + wood box (12,2); take-a-book shelf (1,2)(1,3)(1,4); cafe
 // tables (3,6)(8,6); lounge: loveseat (12,5)(12,6), armchair (10,6), coffee table (11,6); fern (2,8); floor lamp (12,8).
 // Exit = (6,9). Two junk-only record crates at (1,5) and (12,4) (drawn live as props, not painted here).
@@ -59166,6 +59178,8 @@ keeperImgs.GLEN = glenImg;
 keeperImgs.THALIA = thaliaImg;
 // A BOY'S WILL's keeper, ALICE -- same idea as THALIA above (art declared up with the other pre-drawn characters).
 keeperImgs.ALICE = aliceImg;
+// CAPITOL GROUNDS' keeper, TIM -- same idea as ALICE above (art declared up with the other pre-drawn characters).
+keeperImgs.TIM = timImg;
 // THE VERMONT STATE HOUSE's keeper, THE OLD STATESMAN -- same idea as WES above. His sprite is
 // assets/bernie.png (the same file hangs in the portrait frame inside the State House); a second Image
 // is declared here so this registration doesn't depend on declaration order. Cached by the browser, so
