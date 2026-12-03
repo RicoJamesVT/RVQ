@@ -14586,6 +14586,14 @@ kendraImg.src = 'assets/kendra.png';
 const lukeImg = new Image();
 lukeImg.src = 'assets/luke.png';
 
+// MR. SARDUCCI -- the keeper of SARDUCCI'S, the Italian restaurant + bar in MONTPELIER (Level 5). He runs the show. He has
+// never heard of Hip Hop; all he knows is sauce. Pixel-art sprite: swept-back black-and-gray hair, a big black handlebar
+// mustache and a stern brow, a cream shirt with rolled sleeves under a black vest with a little Italian-flag pin, a red
+// neckerchief, a long red apron and black shoes. Drawn as a shop keeper (see keeperImgs['MR. SARDUCCI'] below), not a
+// roaming npc, so he doesn't need an entry in SHOP_NPC_IMAGES. Sprite is assets/sarducci.png.
+const sarducciImg = new Image();
+sarducciImg.src = 'assets/sarducci.png';
+
 // THE AZTEXT -- the VT hip hop duo and local legends, rocking the stage at THE
 // MONKEY HOUSE in WINOOSKI (Level 4). PRO (aka "Pro Knows Music") is on the left
 // in the teal cap, grey v-neck and black backpack; LEARIC is on the right in the
@@ -18911,7 +18919,7 @@ const shops = {
   // wooden windows with vines + twinkle lights, red-clothed tables with slat-back chairs, ceiling fans, a bottle shelf and a host
   // counter. Solid props are plain tiles the painter dresses up: blockTiles = the whole back-wall row (1..12,1), wine rack (1,2)(2,2),
   // fig tree (5,2); extraTables = dining tables (2,5)(4,5)(9,5)(11,5)(3,8)(10,8). The counter is row 3 cols 9-12 (tableRange) with
-  // the HOST at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (col 6-7, rows 4-8) stays open.
+  // MR. SARDUCCI (the keeper) at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (col 6-7, rows 4-8) stays open.
   // DIG CRATES: four, on the open floor strips along the side walls -- (1,4) and (1,7) on the west, (12,5) and (12,8) on the east
   // (`crateSpots`). Each has all-walkable neighbours on at least one side, and none touches the aisle, the door, the spawn, the
   // counter, the tables or the POLYTOGGLE tile. Three are junk (srSeed 0-2, see SARDUCCIS_JUNK) and one holds Montpelier Record 4
@@ -18934,18 +18942,26 @@ const shops = {
     minigames: [
       { id: 'polytoggle', tx: 7, ty: 3, label: 'POLYTOGGLE', icon: 'polytoggle' },
     ],
-    keeper: { x: 11, y: 2, name: 'THE HOST', shirt: '#f2ece0', skin: '#d9a47c',
-      foundLine: 'Montpelier Record 4?! That one has been in the crate by the wall longer than the lasagna recipe has been a secret. Take it. It has a voice that goes with everything on the menu.',
+    // The keeper is MR. SARDUCCI (sprite assets/sarducci.png -- see keeperImgs['MR. SARDUCCI']): he runs the show here, has no idea
+    // what Hip Hop is, and knows only sauce.
+    keeper: { x: 11, y: 2, name: 'MR. SARDUCCI', shirt: '#26262a', skin: '#e8a070',
+      foundLine: "Montpelier Record 4?! This one, it has been in the crate by the wall longer than my sauce recipe has been a secret. Take it! It has a voice like a good red gravy. Smooth, deep, goes with everything.",
       lines: [
-        "Benvenuti to Sarducci's! Table by the window? They are all by the window. It is a very narrow room.",
-        'Everything is made from scratch. The lasagna takes all day. The tiramisu takes all night. I do not sleep much.',
-        'Look at those windows. The river is right there, behind the leaves. Sit down and you can hear it over the garlic.',
-        'The twinkle lights in the vines? Leave them on year round. Nobody ever asked us to turn them off. Not once.',
-        'Order the chicken parm. Do not tell the lasagna I said that. It is sensitive.',
-        'The little blue plates on the wall were painted by hand in Italy. Do not touch them. Nonna is watching.',
-        'Montpelier is the smallest capital in the country and half the legislature eats at the corner table. We bring them extra bread. It helps the debates.',
-        'Looking for records? Buch Spieler, west end of Main Street. Take a breadstick for the walk. Do not get marinara on the vinyl.',
-        'Four crates along the walls, two on each side. Old dinner-hour records, mostly. One of them has something buried in it that has been waiting for a good ear. I will not say which. Keep digging.',
+        "Benvenuti! I am Mr. Sarducci. This is my restaurant. My kitchen, my tables, my rules. You want a table? Sit. You want a menu? There is no menu. There is sauce.",
+        "Sauce is everything. Red sauce, white sauce, brown butter, a little pink if the mood is right. Everything else is just something to put the sauce on.",
+        "My sauce takes eight hours. Eight! Tomatoes, garlic, basil, patience. You cannot rush it. You cannot stir it angry. You stir it like you are telling it a secret.",
+        "Sunday sauce, Monday sauce, Tuesday sauce. Same sauce. Better every day. Some people call that leftovers. I call that a legacy.",
+        "You ask me about Hip Hop? Hip... Hop? Is this a rabbit? A rabbit that hops? I do not cook rabbit. Well, once. But I do not talk about it.",
+        "Hip Hop. Hmm. Is it a pasta? A little shape, like the ears? Orecchiette, farfalle, hip-hop-ette? No? Then I do not know it. Is there sauce on it?",
+        "People come in here, they say, 'Mr. Sarducci, do you know the beats, the breaks, the samples?' I know one sample. It is the spoon. You taste. You nod. You add salt.",
+        "A DJ came in once and asked me to 'drop something.' I dropped a meatball. He was very quiet after that. I think I made my point.",
+        "The tomatoes are San Marzano. The garlic is from a man I trust. The basil I grow myself in the window, and I talk to it. It tells me nothing. But it listens.",
+        "That vest? Yes, it is clean. The apron is the one that is not. A red apron is a promise: I have been cooking, and I will keep cooking.",
+        "The little machine with the toggles near the front, the polytoggle? I do not understand it. Click, click, click, tones come out. It sounds like a very nervous timer. But it does keep time. I use it for the sauce.",
+        "Montpelier is the smallest capital in the country, and half the legislature eats at the corner table. I give them extra bread and no opinions. Everyone leaves happy.",
+        "You are looking for records? Records, I do not know. Buch Spieler, west end of Main Street. They have the little black discs. Take a breadstick for the walk. Do not get marinara on the vinyl. Marinara is for pasta.",
+        "Four crates along the walls, two on each side. Old dinner-hour records, I think. People leave them here, I do not ask. One has something buried in it, waiting for a good ear. Keep digging. Dig like you are looking for the last meatball.",
+        "You leave now? Wait. Take a taste. Come, come. Is it good? Of course it is good. Everything is good with sauce. Go. Come back hungry.",
       ] },
     crateSpots: [[1, 4], [1, 7], [12, 5], [12, 8]],
     crates: [ { srSeed: 0 }, { srSeed: 1 }, { srSeed: 2 }, { record: 'montVox' } ],
@@ -59206,6 +59222,8 @@ keeperImgs.TIM = timImg;
 keeperImgs.KENDRA = kendraImg;
 // HUNGER MOUNTAIN CO-OP's keeper, LUKE -- same idea as KENDRA above (art declared up with the other pre-drawn characters).
 keeperImgs.LUKE = lukeImg;
+// SARDUCCI'S' keeper, MR. SARDUCCI -- same idea as LUKE above (art declared up with the other pre-drawn characters).
+keeperImgs['MR. SARDUCCI'] = sarducciImg;
 // THE VERMONT STATE HOUSE's keeper, THE OLD STATESMAN -- same idea as WES above. His sprite is
 // assets/bernie.png (the same file hangs in the portrait frame inside the State House); a second Image
 // is declared here so this registration doesn't depend on declaration order. Cached by the browser, so
