@@ -14526,6 +14526,14 @@ willImg.src = 'assets/will.png';
 const wesImg = new Image();
 wesImg.src = 'assets/wes.png';
 
+// GLEN -- the keeper of THREE PENNY TAPROOM in MONTPELIER (Level 5): he runs the show and backs the
+// independent Montpelier scene and community. Pixel-art sprite: green VT trucker cap, shaggy hair and a
+// full salt-and-pepper beard, black tee under a tan work apron with a pint-glass logo, a fresh pint in
+// his hand, blue jeans and green-and-cream sneakers. Drawn as a shop keeper (see keeperImgs.GLEN below),
+// not a roaming npc, so he doesn't need an entry in SHOP_NPC_IMAGES.
+const glenImg = new Image();
+glenImg.src = 'assets/glen.png';
+
 // THE AZTEXT -- the VT hip hop duo and local legends, rocking the stage at THE
 // MONKEY HOUSE in WINOOSKI (Level 4). PRO (aka "Pro Knows Music") is on the left
 // in the teal cap, grey v-neck and black backpack; LEARIC is on the right in the
@@ -18884,7 +18892,7 @@ const shops = {
   // dartboard, a chalkboard tap list over the back bar, plaid settle benches and round pub tables. Solid props are plain tiles the
   // painter dresses up: blockTiles = the whole back-wall row (1..12,1), firewood (1,2), wood stove (2,2), settle bench (1,4)(1,5),
   // booth (12,6)(12,7), bar stools (9,4)(11,4); extraTables = pub tables (3,5)(3,8)(10,7). The bar is row 3 cols 9-12 (tableRange) with
-  // the BARTENDER at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (cols 6-7, rows 4-8) stays open. Two junk-only dig
+  // GLEN (the keeper) at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (cols 6-7, rows 4-8) stays open. Two junk-only dig
   // crates (c.tpSeed, see TAPROOM_JUNK) sit at (1,7) and (12,8), the open floor below the settle bench / booth; both are reachable from
   // (2,7) and (11,8). None of the hunted records is ever in them, so shuffleRecordCrates() skips this room.
   taproom: makeShop('taproom', {
@@ -18908,17 +18916,20 @@ const shops = {
       [1, 2], [2, 2], [5, 2], [1, 4], [1, 5], [12, 6], [12, 7], [9, 4], [11, 4],
     ],
     extraTables: [[3, 5], [3, 8], [10, 7]],
-    keeper: { x: 11, y: 2, name: 'THE BARTENDER', shirt: '#2f4a3b', skin: '#d9a47c',
+    keeper: { x: 11, y: 2, name: 'GLEN', shirt: '#2f4a3b', skin: '#d9a47c',
       lines: [
-        "Welcome to the Three Penny. Pull up a stool. The stove's been going since October, and it'll go until May.",
-        "Three pennies. That's what a pint cost once, supposedly. Now it's a few dollars more, but the stove is still free.",
-        "Twenty taps, and most of them poured within an hour's drive of this room. That's Vermont. We brag about the distance.",
+        "Welcome to the Three Penny. I'm Glen, and I run the show around here. Pull up a stool. The stove's been going since October, and it'll go until May.",
+        'This room only works because people show up. Bands, poets, the Tuesday open-mic crowd. Look after the independent scene and it looks after you right back.',
+        "Twenty taps, and most of them poured within an hour's drive of this room. Local brewers, local farms. That's Vermont. We brag about the distance.",
         'See the board? It changes with the seasons. Mud season, stick season, ski season. Nobody has ever asked for summer season.',
-        'The moose came with the building. We asked it to leave. It stayed. Now it handles security.',
+        "Three pennies. That's what a pint cost once, supposedly. Now it's a few dollars more, but the stove is still free.",
+        'The moose came with the building. I asked it to leave. It stayed. Now it handles security. Toss a ring at those antlers if you feel lucky.',
+        "That synth stand against the back wall? Go ahead, make some noise. Half the open-mic crowd started on something like it.",
         'Darts are in the corner. House rule: if you hit the wall, you buy the next round. The wall has been hit a lot.',
-        "Antiques shop next door has a cash register older than this bar. It never rings up right, but it sure looks good.",
-        'Looking for records? Buch Spieler is right next door, just east. Go dig. I will hold your stool.',
-        'Charlie-O\'s is down the block if you want louder. Down here the loudest thing is the kettle.',
+        'A couple of crates of local 45s are tucked around the room, sleeves signed by whoever played. Flip through them. Just watch for the maple syrup.',
+        'Buch Spieler is right next door, just east. Go dig. I will hold your stool.',
+        "Charlie-O's is down the block if you want louder. Down here the loudest thing is the kettle.",
+        "Shop local, eat local, listen local. Montpelier's small enough that everybody has a hand in everybody else's thing. That's the whole trick.",
       ] },
     crateSpots: [[1, 7], [12, 8]],
     crates: [ { tpSeed: 0 }, { tpSeed: 1 } ],
@@ -43026,7 +43037,7 @@ function drawSarduccisInterior(time) {
 // round pub tables with candles, skis + a snowshoe on the wall and snow falling past the window.
 // Static art is painted once into a cached canvas by paintTaproomInterior(); drawTaproomInterior() blits it, then animates the
 // fire, kettle steam, string lights, neon, window snow and candle flames.
-// Tile map (14x10, TILE = 32): back-wall row 1 solid; firewood (1,2); wood stove (2,2); WAVEFORM LAB synth stand (5,2); BARTENDER (11,2) behind the bar = row 3
+// Tile map (14x10, TILE = 32): back-wall row 1 solid; firewood (1,2); wood stove (2,2); WAVEFORM LAB synth stand (5,2); GLEN (11,2) behind the bar = row 3
 // cols 9-12; stools (9,4)(11,4); settle bench (1,4)(1,5); booth (12,6)(12,7); pub tables (3,5)(3,8)(10,7); junk dig crates (1,7)(12,8). Exit = (6,9): a glass-paned wood door set into the front wall (row 9), flush with the room's bottom edge.
 const TAP_TABLES = [[3, 5], [3, 8], [10, 7]];
 function tapSwagY(x) {
@@ -59091,6 +59102,8 @@ keeperImgs.SANDY = sandyImg;
 keeperImgs.WILL = willImg;
 // BEVERAGE WAREHOUSE's keeper, WES -- same idea as WILL above.
 keeperImgs.WES = wesImg;
+// THREE PENNY TAPROOM's keeper, GLEN -- same idea as WES above.
+keeperImgs.GLEN = glenImg;
 // THE VERMONT STATE HOUSE's keeper, THE OLD STATESMAN -- same idea as WES above. His sprite is
 // assets/bernie.png (the same file hangs in the portrait frame inside the State House); a second Image
 // is declared here so this registration doesn't depend on declaration order. Cached by the browser, so
