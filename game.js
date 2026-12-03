@@ -14534,6 +14534,15 @@ wesImg.src = 'assets/wes.png';
 const glenImg = new Image();
 glenImg.src = 'assets/glen.png';
 
+// LAURA -- the bartender at THREE PENNY TAPROOM in MONTPELIER (Level 5): a fun local, born and raised in
+// Montpelier, who works the bar next to Glen. Pixel-art sprite: red polka-dot bandana over a big messy
+// updo, gold hoop earrings, black tee under a red apron, a cocktail shaker in her hand, blue jeans and
+// black-and-white sneakers. Same pre-drawn shop-npc treatment as WISH/HAGEN (see SHOP_NPC_IMAGES below):
+// she stands behind the bar next to Glen and answers to the bar tiles in front of her (npc.barTiles, see
+// facingTarget()). Sprite is assets/laura.png.
+const lauraImg = new Image();
+lauraImg.src = 'assets/laura.png';
+
 // THE AZTEXT -- the VT hip hop duo and local legends, rocking the stage at THE
 // MONKEY HOUSE in WINOOSKI (Level 4). PRO (aka "Pro Knows Music") is on the left
 // in the teal cap, grey v-neck and black backpack; LEARIC is on the right in the
@@ -18892,7 +18901,7 @@ const shops = {
   // dartboard, a chalkboard tap list over the back bar, plaid settle benches and round pub tables. Solid props are plain tiles the
   // painter dresses up: blockTiles = the whole back-wall row (1..12,1), firewood (1,2), wood stove (2,2), settle bench (1,4)(1,5),
   // booth (12,6)(12,7), bar stools (9,4)(11,4); extraTables = pub tables (3,5)(3,8)(10,7). The bar is row 3 cols 9-12 (tableRange) with
-  // GLEN (the keeper) at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (cols 6-7, rows 4-8) stays open. Two junk-only dig
+  // GLEN (the keeper) at (11,2) and LAURA (the bartender, an npc -- see `npcs` below) at (9,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (cols 6-7, rows 4-8) stays open. Two junk-only dig
   // crates (c.tpSeed, see TAPROOM_JUNK) sit at (1,7) and (12,8), the open floor below the settle bench / booth; both are reachable from
   // (2,7) and (11,8). None of the hunted records is ever in them, so shuffleRecordCrates() skips this room.
   taproom: makeShop('taproom', {
@@ -18931,6 +18940,28 @@ const shops = {
         "Charlie-O's is down the block if you want louder. Down here the loudest thing is the kettle.",
         "Shop local, eat local, listen local. Montpelier's small enough that everybody has a hand in everybody else's thing. That's the whole trick.",
       ] },
+    // LAURA -- the bartender, working the bar beside Glen at (9,2), behind the bar's west end (bar = row 3 cols 9-12). (9,2) is open
+    // floor behind the counter, clear of the stove (2,2), the synth stand (5,2), RING THE MOOSE (7,2), the stools (9,4)(11,4) and
+    // the center aisle. `barTiles` makes the two counter tiles in front of her, (9,3) and (10,3), answer to Laura instead of Glen
+    // (see facingTarget()): stand at (10,4) facing up, or at (8,3) facing right. Glen keeps (11,3)/(12,3), reachable from (12,4).
+    // Same full pre-drawn image treatment as the other shop npcs -- see SHOP_NPC_IMAGES/drawShopImageNpcs.
+    npcs: [
+      { id: 'laura', tx: 9, ty: 2, name: 'LAURA', sprite: 'laura', spriteH: 80, barTiles: [[9, 3], [10, 3]],
+        lines: [
+          "Hi, hon! I'm Laura. Born and raised right here in Montpelier, and I've been pouring at the Three Penny longer than I'll admit. What can I get you?",
+          "Smallest state capital in the country, and somehow everybody knows everybody. I can tell who's coming through that door by the sound of their boots.",
+          "Glen runs the show, but I run the bar. We have an understanding. He picks the taps, I pick the music. Sometimes we even agree.",
+          "See this shaker? Fifteen years, three dents, zero spills. Okay, mostly zero.",
+          "Mud season, stick season, ski season. I've got a drink for every one of them. The maple old fashioned is my stick-season special. Don't tell Glen I put it on the board without asking.",
+          "The gold dome is right up the hill. Half the legislature ends up down here after a long day of arguing. Funny thing, they all agree on the tap list.",
+          "Somebody always tries that synth stand for the first time around nine o'clock and plays like they've been doing it for years. Never fails.",
+          "Hunger Mountain Co-op for groceries, Positive Pie for the late slice, Capitol Grounds for the morning coffee. I'm not saying I never leave this block. I'm saying why would I?",
+          "Buch Spieler is right next door. Go dig, then come back and tell me what you found. I love a good record story almost as much as a good pour.",
+          "Ring the moose, play the synth, throw a dart. Do all three before you leave. Locals call it the Three Penny Triple. I just made that up, but it's going on the board.",
+          "The tip jar is the one that says 'Three Pennies.' We accept more.",
+          "Born here, raised here, and I'll be here when the snow melts. May, probably. Okay, June.",
+        ] },
+    ],
     crateSpots: [[1, 7], [12, 8]],
     crates: [ { tpSeed: 0 }, { tpSeed: 1 } ],
   }),
@@ -20691,6 +20722,12 @@ function facingTarget() {
     const ch = map.grid[ty][tx];
     if (ch === 'C' || ch === 'c') return { type: 'crate', tx, ty, data: map.crates[key(tx, ty)] };
     if (ch === 'K') return { type: 'keeper', data: map.keeper };
+    // A bartender standing next to the keeper (e.g. LAURA beside GLEN at THREE PENNY TAPROOM) claims the counter tiles listed in
+    // her npc.barTiles, so the player can talk to her across the bar instead of always getting the keeper.
+    if (map.npcs) {
+      const barNpc = map.npcs.find(n => n.barTiles && n.barTiles.some(t => t[0] === tx && t[1] === ty));
+      if (barNpc) return { type: 'npc', data: barNpc };
+    }
     if (ch === 'T' && map.keeper && Math.abs(tx - map.keeper.x) <= 2 && ty === map.keeper.y + 1)
       return { type: 'keeper', data: map.keeper };
     if (ch === 'J') return { type: 'jukebox' };
@@ -43037,7 +43074,7 @@ function drawSarduccisInterior(time) {
 // round pub tables with candles, skis + a snowshoe on the wall and snow falling past the window.
 // Static art is painted once into a cached canvas by paintTaproomInterior(); drawTaproomInterior() blits it, then animates the
 // fire, kettle steam, string lights, neon, window snow and candle flames.
-// Tile map (14x10, TILE = 32): back-wall row 1 solid; firewood (1,2); wood stove (2,2); WAVEFORM LAB synth stand (5,2); GLEN (11,2) behind the bar = row 3
+// Tile map (14x10, TILE = 32): back-wall row 1 solid; firewood (1,2); wood stove (2,2); WAVEFORM LAB synth stand (5,2); GLEN (11,2) and LAURA (9,2) behind the bar = row 3
 // cols 9-12; stools (9,4)(11,4); settle bench (1,4)(1,5); booth (12,6)(12,7); pub tables (3,5)(3,8)(10,7); junk dig crates (1,7)(12,8). Exit = (6,9): a glass-paned wood door set into the front wall (row 9), flush with the room's bottom edge.
 const TAP_TABLES = [[3, 5], [3, 8], [10, 7]];
 function tapSwagY(x) {
@@ -59294,7 +59331,7 @@ function drawKeeper(k) {
 // anchored to the tile's floor line — no procedural fallback, since there's
 // no simple shape that stands in for this art; it just waits for the image
 // to finish loading.
-const SHOP_NPC_IMAGES = { kanga: kangaImg, truth: truthImg, bill: billImg, rza: rzaImg, gza: gzaImg, zach: zachImg, humble: humbleImg, hicks: hicksImg, mavstar: mavstarImg, boxguts: boxgutsImg, trav: travImg, sinnn: sinnnImg, bigrye: bigRyeImg, emma: emmaImg, esk: esKImg, krishna: krishnaImg, sk1: keeperImgs['SK1'], arkaiik: arkaiikImg, ghost: ghostImg, hagen: hagenImg, precisemc: preciseMcImg, wish: wishImg, oldgold: oldGoldImg, misterburns: misterBurnsImg };
+const SHOP_NPC_IMAGES = { kanga: kangaImg, truth: truthImg, bill: billImg, rza: rzaImg, gza: gzaImg, zach: zachImg, humble: humbleImg, hicks: hicksImg, mavstar: mavstarImg, boxguts: boxgutsImg, trav: travImg, sinnn: sinnnImg, bigrye: bigRyeImg, emma: emmaImg, esk: esKImg, krishna: krishnaImg, sk1: keeperImgs['SK1'], arkaiik: arkaiikImg, ghost: ghostImg, hagen: hagenImg, precisemc: preciseMcImg, wish: wishImg, oldgold: oldGoldImg, misterburns: misterBurnsImg, laura: lauraImg };
 
 function drawShopImageNpcs(map) {
   if (!map.npcs) return;
