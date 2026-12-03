@@ -14686,6 +14686,16 @@ preciseMcImg.src = 'assets/precisemc.png';
 const wishImg = new Image();
 wishImg.src = 'assets/wish.png';
 
+// SED ONE and I RHYMES -- the two emcees of 3rd CHAMBER (with DJ KANGA on the decks), performing on the stage inside
+// POSITIVE PIE in MONTPELIER (Level 5). SED ONE is a longtime Montpelier emcee, a longtime champion of the local music
+// scene, and co-founder of the duo Boomslang with producer/beatmaker JL. Pre-drawn pixel-art sprites (mic + dreadlocks /
+// backwards black cap), same shop-npc treatment as WISH (see SHOP_NPC_IMAGES below). Sprites are assets/sedone.png and
+// assets/irhymes.png.
+const sedOneImg = new Image();
+sedOneImg.src = 'assets/sedone.png';
+const iRhymesImg = new Image();
+iRhymesImg.src = 'assets/irhymes.png';
+
 // OLD GOLD -- a super talented beatmaker who used to live in VT and now lives in NH.
 // He's back in town digging at all his favorite spots to take some fresh goods home
 // to NH and cook up. Pixel-art sprite: gray knit beanie, black-framed glasses, navy
@@ -18888,6 +18898,40 @@ const shops = {
       { id: 'songmaker', tx: 10, ty: 2, label: 'SONG MAKER', icon: 'songmaker' },
       { id: 'doughtoss', tx: 7, ty: 2, label: 'DOUGH TOSS', icon: 'doughtoss' },
     ],
+    // 3rd CHAMBER -- the reggae/EDM trio live on the stage deck (cols 9-11, rows 2-3): DJ KANGA on the decks, with SED ONE and
+    // I RHYMES on the mics. Order = back to front (drawShopImageNpcs paints in list order). Tiles: SED ONE (9,3) and I RHYMES (11,3)
+    // flank the mic stand, leaving (10,3) walkable so the Song Maker at (10,2) is still reachable (stand on (10,3), face up).
+    // KANGA's own tile (11,2) is boxed in, so he is drawn back-center (`ox: -32`) behind a little DJ rig (drawThirdChamberFront()) and
+    // answers to the open mic tile (10,3) via `alsoTiles` (face him from (10,4); an E on (10,3) facing up is still the Song Maker).
+    // `dance` + the slower `danceSpeed` give a reggae skank; the lasers / wash / woofer pulses are in drawThirdChamberBack().
+    npcs: [
+      { id: 'kanga', tx: 11, ty: 2, ox: -32, name: 'DJ KANGA', sprite: 'kanga', spriteH: 74, dance: true, danceSpeed: 6.2, danceAmp: 2.4, noteColor: '255, 210, 60',
+        alsoTiles: [[10, 3]],
+        lines: [
+          "Kanga on the decks, DJ for 3rd Chamber. Sed One and I Rhymes handle the mics. I handle everything underneath.",
+          "Tonight's blend: reggae and dub for the low end, EDM energy on top. Bass first, drops second.",
+          "Two turntables, one mixer, a whole room of people pretending they're not going to dance. Give it a song or two.",
+          "When you feel the tempo lift, that's me riding the pitch. Reggae bounce to four-on-the-floor in eight bars.",
+          "Kendra keeps the oven hot, we keep the room hot. Slice, set, repeat.",
+        ] },
+      { id: 'sedone', tx: 9, ty: 3, ox: 4, name: 'SED ONE', sprite: 'sedone', spriteH: 82, dance: true, danceSpeed: 5.4, danceAmp: 3.2, swayAmp: 0.07, noteColor: '90, 220, 120',
+        lines: [
+          "Sed One. Montpelier emcee, been at this a long time. Tonight it's 3rd Chamber at Positive Pie: me and I Rhymes on the mics, Kanga on the decks.",
+          "Before 3rd Chamber there was Boomslang. I co-founded it with JL, the producer and beatmaker. He built the beats, I rode them. Two of us, one sound.",
+          "I've been rooting for the local music scene as long as I've been rapping. Every band, every beatmaker, every open mic. This town runs on people showing up for each other.",
+          "Tonight's vibe is reggae meets EDM. Skank on the offbeat, bass that moves the floorboards, then the kick drops in and the whole room bounces.",
+          "Grab a slice, find a spot on the floor, and when Kanga drops the beat, you move. House rules.",
+          "Support your local scene. Buy the record, tell a friend, come to the next one.",
+        ] },
+      { id: 'irhymes', tx: 11, ty: 3, ox: -4, name: 'I RHYMES', sprite: 'irhymes', spriteH: 82, dance: true, danceSpeed: 5.4, danceAmp: 3.2, swayAmp: 0.07, noteColor: '240, 80, 70',
+        lines: [
+          "I Rhymes. Other mic in 3rd Chamber. Sed brings the experience, I bring the energy, Kanga holds it all together.",
+          "Reggae bounce on the bottom, EDM shine on top. Sounds like it shouldn't work. Then you hear it in this room and it just does.",
+          "Trading bars with Sed One is the whole point. He sets it up, I catch it, we send it right back.",
+          "Kanga cuts the transitions so clean you won't hear the seam. Watch his hands when the tempo shifts.",
+          "Positive Pie gives us the stage, you give us the room. That's the deal.",
+        ] },
+    ],
     keeper: { x: 3, y: 2, name: 'KENDRA', shirt: '#c8302a', skin: '#d9a47c',
       lines: [
         "Hey, welcome in! I'm Kendra. I run the show at Positive Pie. Slices at the counter, whole pies to the tables, music on the stage in back.",
@@ -18896,6 +18940,7 @@ const shops = {
         "Yes, that is a real brick oven behind me. It runs hot all day. Do not lean on it. Everybody leans on it once.",
         "Order at the counter, grab a table, and a black napkin shows up like magic. We went with black so the sauce does not show.",
         "See the stage? Bands play back there most nights. Pizza and live music. That is the whole idea, and it has not failed us yet.",
+        "That's 3rd Chamber up there tonight. Kanga on the decks, Sed One and I Rhymes on the mics. Reggae and EDM. Stand near the speakers if you want to feel it in your slice.",
         "The steel bench by the oven is the dough station. Grab a ball and toss it. Spin it wide, catch it on your fists, hit the size on the ticket. Do not drop it. Gravity is undefeated.",
         "The red wall behind the stage is soundproofing. It is also the best seat in the house for the lights. Look at those globes.",
         "Slice of the day is in the case. If it is gone, I am already making another. That is my whole job and I love it.",
@@ -20850,7 +20895,10 @@ function facingTarget() {
     if (ch === 'J') return { type: 'jukebox' };
     if (ch === 'Z') return { type: 'filingCabinets' };
     if (map.npcs) {
-      const np = map.npcs.find(n => n.tx === tx && n.ty === ty);
+      // `alsoTiles` lets an npc answer to extra neighbouring tiles (an exact-tile npc always wins) -- DJ KANGA on POSITIVE PIE's
+      // stage uses it because his own tile is boxed in by the other performers and the Song Maker.
+      const np = map.npcs.find(n => n.tx === tx && n.ty === ty) ||
+        map.npcs.find(n => n.alsoTiles && n.alsoTiles.some(t => t[0] === tx && t[1] === ty));
       if (np) return { type: 'npc', data: np };
     }
     if (map.newsstands) {
@@ -38776,7 +38824,7 @@ function render(time) {
   if (map.buchSpieler) drawBuchSpielerInterior(time);
   if (map.charlios) drawCharlieOsInterior(time);
   if (map.capitolGrounds) drawCapitolGroundsInterior(time);
-  if (map.positivePie) drawPositivePieInterior(time);
+  if (map.positivePie) { drawPositivePieInterior(time); drawThirdChamberBack(time); }
   if (map.hungerMountain) drawHungerMountainInterior(time);
   if (map.sarduccis) drawSarduccisInterior(time);
   if (map.taproom) drawTaproomInterior(time);
@@ -38789,6 +38837,7 @@ function render(time) {
   if (map.poolParty) drawJohnnysPoolInterior(time);
   if (map.keeper) drawKeeper(map.keeper);
   drawShopImageNpcs(map);
+  if (map.positivePie) drawThirdChamberFront(time); // 3rd CHAMBER DJ rig + stage fog, over the performers
   drawGraffitiTags(); // [R] sprayed tags -- world-space, so it rides the camera/zoom above
   drawPlayer(time);
   drawTrickSparkles(); // [T] Turbo Taunt sparkle burst -- world-space, so it rides the camera/zoom above
@@ -43411,6 +43460,85 @@ function paintPositivePieInterior(c) {
 }
 
 let _ppInteriorCache = null;
+// ----------------------------------------------------------------------------------------------------------------
+// 3rd CHAMBER stage show (POSITIVE PIE, MONTPELIER) -- the reggae/EDM vibe for DJ KANGA, SED ONE and I RHYMES. Two painters, both in
+// room-pixel coordinates like drawPositivePieInterior(): drawThirdChamberBack() runs right after the room (behind the performers) and
+// does the "3rd CHAMBER" plaque + red/gold/green pennants, roots-colored stage wash, EDM laser fan and woofer pulses;
+// drawThirdChamberFront() runs after the npcs and does Kanga's turntable rig plus a little low fog. Everything is keyed to one shared
+// ~132 BPM beat (TC_BEAT_HZ) so the lasers, woofers and meters thump together. Purely visual; no state.
+const TC_BEAT_HZ = 2.2;
+function drawThirdChamberBack(time) {
+  const beat = (time * TC_BEAT_HZ) % 1, kick = Math.pow(1 - beat, 3);
+  // ---- roots wash over the deck: red / gold / green pools that breathe and punch on the kick
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  [[304, '230,50,50'], [336, '250,206,40'], [368, '40,200,90']].forEach(([x, c], i) => {
+    const a = 0.09 + 0.06 * Math.sin(time * 1.7 + i * 2.1) + 0.07 * kick;
+    const g = ctx.createRadialGradient(x, 112, 4, x, 118, 50); g.addColorStop(0, 'rgba(' + c + ',' + a.toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + c + ',0)');
+    ctx.fillStyle = g; ctx.fillRect(x - 54, 64, 108, 104);
+  });
+  ctx.restore();
+  // ---- EDM laser fan from the back panel (additive, clipped to the stage end of the room)
+  ctx.save(); ctx.beginPath(); ctx.rect(250, 6, 190, 196); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+  const lc = ['40,200,90', '250,206,40', '230,50,50', '60,220,240', '230,60,200'];
+  for (let i = 0; i < 5; i++) {
+    const ox = 314 + i * 18, ang = Math.sin(time * 0.9 + i * 1.3) * 0.38 + (i - 2) * 0.12, len = 150;
+    const tx = ox + Math.sin(ang) * len, ty = 14 + Math.cos(ang) * len, w = 4 + 3 * kick, nx = Math.cos(ang), ny = -Math.sin(ang);
+    const g = ctx.createLinearGradient(ox, 14, tx, ty);
+    g.addColorStop(0, 'rgba(' + lc[i] + ',' + (0.30 + 0.14 * kick).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + lc[i] + ',0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox - 1, 14); ctx.lineTo(ox + 1, 14); ctx.lineTo(tx + nx * w, ty + ny * w); ctx.lineTo(tx - nx * w, ty - ny * w); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // ---- PA woofers thump on every kick: a bright cone flash plus a gold ring rolling outward
+  for (const [wx, wy, r] of [[272, 84, 8], [400, 82, 11], [400, 114, 11]]) {
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.12 * kick).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(wx, wy, r * (0.70 + 0.20 * kick), 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(250,206,40,' + (0.38 * (1 - beat)).toFixed(3) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(wx, wy, r * (0.8 + 0.9 * beat), 0, Math.PI * 2); ctx.stroke();
+  }
+  // ---- red / gold / green pennant string along the foot of the back panel
+  const pc = ['#d8322c', '#f2c230', '#2fae56'];
+  ctx.strokeStyle = 'rgba(20,14,10,0.85)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(290, 54); ctx.quadraticCurveTo(350, 62, 410, 54); ctx.stroke();
+  for (let k = 0; k < 11; k++) {
+    const u = (k + 0.5) / 11, px = 290 + u * 120, py = 54 + 8 * Math.sin(u * Math.PI) * 0.99, sw = Math.sin(time * 2.2 + k * 0.9) * 0.8;
+    ctx.fillStyle = pc[k % 3]; ctx.beginPath(); ctx.moveTo(px - 3.5, py); ctx.lineTo(px + 3.5, py); ctx.lineTo(px + sw, py + 8); ctx.closePath(); ctx.fill();
+  }
+  // ---- "3rd CHAMBER" plaque above the stage, neon text breathing with the beat + a roots-color underline
+  const px0 = 314, pw = 72, ph = 14, py0 = 7;
+  ctx.fillStyle = '#0c0c10'; ctx.fillRect(px0, py0, pw, ph);
+  ctx.strokeStyle = 'rgba(250,206,40,' + (0.55 + 0.35 * kick).toFixed(2) + ')'; ctx.lineWidth = 1; ctx.strokeRect(px0 + 0.5, py0 + 0.5, pw - 1, ph - 1);
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 8px "Arial Black", Arial, sans-serif';
+  ctx.shadowColor = 'rgba(250,206,40,0.9)'; ctx.shadowBlur = 3 + 5 * kick; ctx.fillStyle = '#ffe58a'; ctx.fillText('3rd CHAMBER', px0 + pw / 2, py0 + ph / 2 + 0.5);
+  ctx.restore();
+  for (let k = 0; k < 3; k++) { ctx.fillStyle = pc[k]; ctx.fillRect(px0 + 3 + k * ((pw - 6) / 3), py0 + ph - 3, (pw - 6) / 3, 1.5); }
+}
+function drawThirdChamberFront(time) {
+  const beat = (time * TC_BEAT_HZ) % 1, kick = Math.pow(1 - beat, 3);
+  // ---- DJ KANGA's rig: low table with two spinning platters + a mixer with bouncing level meters, in front of his legs
+  const cx = 336, top = 80;
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(cx - 32, top + 16, 64, 3);
+  ctx.fillStyle = '#17171b'; ctx.fillRect(cx - 31, top, 62, 16); ctx.fillStyle = '#34343c'; ctx.fillRect(cx - 31, top, 62, 1.5);
+  ctx.fillStyle = '#0c0c0e'; ctx.fillRect(cx - 29, top + 2, 58, 12);
+  [-18, 18].forEach((dx, i) => {
+    const px = cx + dx, a = time * 4.4 * (i ? -1 : 1);
+    ctx.fillStyle = '#050506'; ctx.beginPath(); ctx.arc(px, top + 8, 6.4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(250,206,40,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px, top + 8); ctx.lineTo(px + Math.cos(a) * 5.6, top + 8 + Math.sin(a) * 5.6); ctx.stroke();
+    ctx.fillStyle = '#e8e2d0'; ctx.beginPath(); ctx.arc(px, top + 8, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#b0b0b8'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(px + (i ? -7 : 7), top + 3); ctx.lineTo(px + (i ? -2 : 2), top + 7); ctx.stroke();
+  });
+  ctx.fillStyle = '#202026'; ctx.fillRect(cx - 7, top + 2, 14, 12);
+  for (let i = 0; i < 4; i++) {
+    const h = 1.5 + 8.5 * Math.abs(Math.sin(time * 9 + i * 1.9)) * (0.4 + 0.6 * kick);
+    ctx.fillStyle = h > 8 ? '#e0382f' : h > 5 ? '#f2c230' : '#2fae56'; ctx.fillRect(cx - 5.5 + i * 3, top + 13 - h, 2, h);
+  }
+  ctx.restore();
+  // ---- low stage fog drifting across the front of the deck and over the performers' feet
+  ctx.save(); ctx.beginPath(); ctx.rect(284, 98, 106, 40); ctx.clip();
+  for (let k = 0; k < 6; k++) {
+    const p = (time * 0.07 + k / 6) % 1, x = 288 + ((k * 37) % 96) + Math.sin(time * 0.6 + k * 1.9) * 10, y = 130 - p * 20, r = 10 + p * 10;
+    ctx.fillStyle = 'rgba(235,235,245,' + (0.08 * Math.sin(p * Math.PI)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawPositivePieInterior(time) {
   if (!_ppInteriorCache) {
     const cv = document.createElement('canvas');
@@ -60224,7 +60352,7 @@ function drawKeeper(k) {
 // anchored to the tile's floor line — no procedural fallback, since there's
 // no simple shape that stands in for this art; it just waits for the image
 // to finish loading.
-const SHOP_NPC_IMAGES = { kanga: kangaImg, truth: truthImg, bill: billImg, rza: rzaImg, gza: gzaImg, zach: zachImg, humble: humbleImg, hicks: hicksImg, mavstar: mavstarImg, boxguts: boxgutsImg, trav: travImg, sinnn: sinnnImg, bigrye: bigRyeImg, emma: emmaImg, esk: esKImg, krishna: krishnaImg, sk1: keeperImgs['SK1'], arkaiik: arkaiikImg, ghost: ghostImg, hagen: hagenImg, precisemc: preciseMcImg, wish: wishImg, oldgold: oldGoldImg, misterburns: misterBurnsImg, laura: lauraImg };
+const SHOP_NPC_IMAGES = { kanga: kangaImg, truth: truthImg, bill: billImg, rza: rzaImg, gza: gzaImg, zach: zachImg, humble: humbleImg, hicks: hicksImg, mavstar: mavstarImg, boxguts: boxgutsImg, trav: travImg, sinnn: sinnnImg, bigrye: bigRyeImg, emma: emmaImg, esk: esKImg, krishna: krishnaImg, sk1: keeperImgs['SK1'], arkaiik: arkaiikImg, ghost: ghostImg, hagen: hagenImg, precisemc: preciseMcImg, wish: wishImg, sedone: sedOneImg, irhymes: iRhymesImg, oldgold: oldGoldImg, misterburns: misterBurnsImg, laura: lauraImg };
 
 function drawShopImageNpcs(map) {
   if (!map.npcs) return;
@@ -60232,7 +60360,9 @@ function drawShopImageNpcs(map) {
     if (!n.sprite) continue;
     const img = SHOP_NPC_IMAGES[n.sprite];
     if (!img || !img.complete || !img.naturalWidth) continue;
-    const px = n.tx * TILE, py = n.ty * TILE;
+    // optional `ox`/`oy` nudge the drawn sprite (in px) without moving its solid tile -- used to stagger the 3rd CHAMBER trio on
+    // POSITIVE PIE's three-tile stage.
+    const px = n.tx * TILE + (n.ox || 0), py = n.ty * TILE + (n.oy || 0);
     const kh = n.spriteH || 80;
     const kw = Math.round(kh * img.naturalWidth / img.naturalHeight);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -60256,9 +60386,11 @@ function drawShopImageNpcs(map) {
       // gentle sway, pivoting about the feet so he stays planted. Purely
       // visual -- only npcs flagged `dance: true` do this.
       const t = performance.now() / 1000;
-      const beat = t * 7.5 + n.tx;
-      const bounce = Math.abs(Math.sin(beat)) * 3;
-      const sway = Math.sin(beat * 0.5) * 0.05;
+      // optional per-npc `danceSpeed` / `danceAmp` / `swayAmp` (defaults 7.5 / 3 / 0.05) -- 3rd CHAMBER uses a slower, looser
+      // reggae skank instead of the default DJ nod.
+      const beat = t * (n.danceSpeed || 7.5) + n.tx;
+      const bounce = Math.abs(Math.sin(beat)) * (n.danceAmp || 3);
+      const sway = Math.sin(beat * 0.5) * (n.swayAmp || 0.05);
       const footX = px + 16, footY = py + 30;
       ctx.save();
       ctx.translate(footX, footY - bounce);
@@ -60266,7 +60398,7 @@ function drawShopImageNpcs(map) {
       ctx.drawImage(img, Math.round(-kw / 2), -kh, kw, kh);
       ctx.restore();
       // little floating music notes drifting up off the booth
-      ctx.fillStyle = 'rgba(255, 210, 60, 0.85)';
+      ctx.fillStyle = 'rgba(' + (n.noteColor || '255, 210, 60') + ', 0.85)';
       ctx.font = 'bold 12px monospace';
       ctx.textAlign = 'center';
       for (let i = 0; i < 2; i++) {
