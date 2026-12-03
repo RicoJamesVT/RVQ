@@ -14552,6 +14552,15 @@ lauraImg.src = 'assets/laura.png';
 const thaliaImg = new Image();
 thaliaImg.src = 'assets/thalia.png';
 
+// ALICE -- the keeper of A BOY'S WILL, the bookshop in MONTPELIER (Level 5). She runs the show, is a true book
+// lover and avid reader, and has lived all over New England, so she always has an old story to share. Pixel-art
+// sprite: silver-gray curly puff, red/gold/green head wrap, red glasses, gold hoops and ankh necklace, olive
+// jacket over a black turtleneck with a BOOKS pin, a stack of books in one arm, a cream book tote on the other
+// shoulder, rolled blue jeans and red high-tops. Drawn as a shop keeper (see keeperImgs.ALICE below), not a
+// roaming npc, so she doesn't need an entry in SHOP_NPC_IMAGES. Sprite is assets/alice.png.
+const aliceImg = new Image();
+aliceImg.src = 'assets/alice.png';
+
 // THE AZTEXT -- the VT hip hop duo and local legends, rocking the stage at THE
 // MONKEY HOUSE in WINOOSKI (Level 4). PRO (aka "Pro Knows Music") is on the left
 // in the teal cap, grey v-neck and black backpack; LEARIC is on the right in the
@@ -18589,7 +18598,7 @@ const shops = {
   // new-arrivals table and a bargain cart. Solid props are plain tiles the painter dresses up: blockTiles = the whole
   // back-wall row (1..12,1) [bookcases + fireplace x8-9], bookcases down col 1 and col 12 (rows 2-8), book cart (5,2),
   // armchairs (6,3)(11,3)(10,7), loveseat (8,5)(9,5), lamp table (11,7), fern (2,8); extraTables = new-arrivals table
-  // (3,5)(4,5); the counter is the checkout desk (row 3, cols 2-4) with the BOOKSELLER (keeper, (3,2)) behind it.
+  // (3,5)(4,5); the counter is the checkout desk (row 3, cols 2-4) with ALICE (keeper, (3,2), sprite assets/alice.png -- see keeperImgs.ALICE) behind it.
   // Clear of the door (6,9) and the spawn (6.5,7.5). Two junk-only record crates (bkSeed) at (2,6) and (11,5).
   aboywill: makeShop('aboywill', {
     world: 'montpelier',
@@ -18609,11 +18618,14 @@ const shops = {
     minigames: [
       { id: 'drawbox', tx: 4, ty: 7, label: 'DRAWBOX', icon: 'drawbox' },
     ],
-    keeper: { x: 3, y: 2, name: 'THE BOOKSELLER', shirt: '#7a2a34', skin: '#e2b48c',
+    keeper: { x: 3, y: 2, name: 'ALICE', shirt: '#1f1f24', skin: '#9a5a2e',
       lines: [
-        "Welcome to A Boy's Will. Mind the cat, wipe your boots, and browse as long as you like.",
+        "Well, hello there! I'm Alice. I run the show at A Boy's Will. Mind the cat, wipe your boots, and browse as long as you like.",
         "The name? That was Robert Frost's very first book of poems, back in 1913. He spent a good many years up here in Vermont, so we like to think he'd approve.",
+        "I've lived all over New England. Providence, Hartford, Portland, the Berkshires, a winter in Burlington I'd rather forget. Every town gave me a story and a shelf of books to go with it.",
+        "Years back I lived in a drafty old farmhouse in the Northeast Kingdom. Snowed in for nine days, and all I had was a crate of paperbacks and a woodstove. Best nine days of my life. I read every last one.",
         "Floor to ceiling, just like the sign says. Poetry's on the left, mysteries by the fire, history along the back. Cookbooks are wherever they landed.",
+        "I'll tell you a secret: I've never met a book I couldn't finish, only ones I wasn't ready for yet. Put it down, come back in five years, and it's a whole different book.",
         "The fireplace goes on the first cold morning and stays lit till spring. Nobody leaves a warm bookshop in a hurry.",
         "Take the armchair by the hearth. Just don't wake the cat. She's been asleep since Tuesday and she gets cranky.",
         "New arrivals are on the table in the middle of the room. The cart by my desk is the bargain pile. Treasures, mostly. Some dust.",
@@ -40725,7 +40737,7 @@ function bsBinTops(c, x, base, w, seed) {
 // "new arrivals" table, a bargain cart and the checkout desk. Everything static is painted once into a cached canvas by
 // paintBookstoreInterior(); drawBookstoreInterior() blits it and animates the fire, lamps, sconces, cat, steam and dust.
 // Tile map (14x10, TILE = 32): back-wall row 1 = bookcases x1-7 + x10-12 and the fireplace x8-9; bookcases down col 1 and
-// col 12 (rows 2-8); desk = row 3 cols 2-4 with the BOOKSELLER at (3,2); book cart (5,2); armchairs (6,3) (11,3) (10,7);
+// col 12 (rows 2-8); desk = row 3 cols 2-4 with ALICE at (3,2); book cart (5,2); armchairs (6,3) (11,3) (10,7);
 // loveseat (8,5)(9,5); new-arrivals table (3,5)(4,5); lamp table (11,7); fern (2,8). Exit = (6,9). The DRAWBOX sketchpad
 // marker floats over open floor at (4,7) (see the `aboywill` shop's `minigames` list).
 const BK_SPINES = ['#8c2f39', '#2f5d62', '#d9a441', '#3c4f76', '#5b3a29', '#a8573a', '#4b6a3a', '#6a3f6e', '#c9b27c', '#2a2a33', '#7c8f4a', '#b3472e', '#e2d6b8', '#375a8a', '#9a6a3a', '#1f4a3a'];
@@ -59152,6 +59164,8 @@ keeperImgs.WES = wesImg;
 keeperImgs.GLEN = glenImg;
 // CHARLIE-O'S' keeper, THALIA -- same idea as GLEN above (art declared up with the other pre-drawn characters).
 keeperImgs.THALIA = thaliaImg;
+// A BOY'S WILL's keeper, ALICE -- same idea as THALIA above (art declared up with the other pre-drawn characters).
+keeperImgs.ALICE = aliceImg;
 // THE VERMONT STATE HOUSE's keeper, THE OLD STATESMAN -- same idea as WES above. His sprite is
 // assets/bernie.png (the same file hangs in the portrait frame inside the State House); a second Image
 // is declared here so this registration doesn't depend on declaration order. Cached by the browser, so
