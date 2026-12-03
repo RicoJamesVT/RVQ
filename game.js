@@ -2316,6 +2316,13 @@ const MINIGAME_ACTIONS = {
   // self-contained and offline: the whole app (markup, CSS, JS -- no fonts, CDNs or network calls) is
   // inlined as DRAWBOX_HTML and loaded through iframe.srcdoc. See openDrawBoxApp()/createDrawBoxOverlay().
   drawbox: () => openDrawBoxApp(),
+  // VOICE SPINNER -- a record-scratching voice toy (record 3 seconds from the mic or use the built-in sample voice, then
+  // drag the spinning record: faster is higher, backwards plays in reverse, plus auto-spin speeds) on the floor inside
+  // A BOY'S WILL, the bookshop in MONTPELIER (LEVEL 5), see the `aboywill` shop's `minigames` list. `icon: 'voicespinner'`
+  // -- see drawMinigameVoiceSpinner(). Fully self-contained and offline: the whole page (markup, CSS, JS, WebAudio
+  // synthesis for the sample voice -- no samples, fonts, CDNs or network calls) is inlined as VOICE_SPINNER_HTML and loaded
+  // through iframe.srcdoc. See openVoiceSpinnerApp()/createVoiceSpinnerOverlay().
+  voicespinner: () => openVoiceSpinnerApp(),
   // POLYTOGGLE -- a polymeter/polyrhythm step sequencer (per-lane loop lengths, kick/snare/hat/synth voices,
   // 12/19/24/31-EDO tuning, pitch-coloured steps) on the floor inside SARDUCCI'S, the Italian restaurant in
   // MONTPELIER (LEVEL 5), see the `sarduccis` shop's `minigames` list. `icon: 'polytoggle'` -- see
@@ -13697,6 +13704,7 @@ window.addEventListener('keydown', (e) => {
     if (k === 'escape' && state === 'inkDeskApp') { closeInkDeskApp(); }
     if (k === 'escape' && state === 'cribbageApp') { closeCribbageApp(); }
     if (k === 'escape' && state === 'drawBoxApp') { closeDrawBoxApp(); }
+    if (k === 'escape' && state === 'voiceSpinnerApp') { closeVoiceSpinnerApp(); }
     if (k === 'escape' && state === 'polyToggleApp') { closePolyToggleApp(); }
     if (k === 'escape' && state === 'songMakerApp') { closeSongMakerApp(); }
     if (k === 'escape' && state === 'waveformLabApp') { closeWaveformLabApp(); }
@@ -18648,8 +18656,13 @@ const shops = {
     // DRAWBOX sketchpad, tile (4,7): open floorboards below the new-arrivals table, clear of the fern (2,8), the
     // spawn (6.5,7.5) and the door (6,9); every neighbouring tile is walkable. `icon: 'drawbox'` -- see
     // drawMinigameDrawBox(). See MINIGAME_ACTIONS.drawbox/openDrawBoxApp().
+    // VOICE SPINNER record toy, tile (8,7): open floorboards mirroring DRAWBOX across the spawn (6.5,7.5), below the
+    // loveseat (8,5)(9,5) and clear of the armchair (10,7), the lamp table (11,7), the crate (11,5) and the door (6,9);
+    // every neighbouring tile is walkable. `icon: 'voicespinner'` -- see drawMinigameVoiceSpinner().
+    // See MINIGAME_ACTIONS.voicespinner/openVoiceSpinnerApp().
     minigames: [
       { id: 'drawbox', tx: 4, ty: 7, label: 'DRAWBOX', icon: 'drawbox' },
+      { id: 'voicespinner', tx: 8, ty: 7, label: 'VOICE SPINNER', icon: 'voicespinner' },
     ],
     keeper: { x: 3, y: 2, name: 'ALICE', shirt: '#1f1f24', skin: '#9a5a2e',
       lines: [
@@ -19774,7 +19787,7 @@ const player = {
   tempItem: null, tempItemTimer: 0,
 };
 const collected = new Set();
-let state = 'splash'; // firstCrackApp (MONTPELIER CAPITOL GROUNDS First Crack 3D coffee-roasting overlay) | runTableApp (MONTPELIER CHARLIE-O'S Run the Table 3D pool overlay) | doughTossApp (MONTPELIER POSITIVE PIE Dough Toss 3D overlay) | tareWeightApp (MONTPELIER HUNGER MOUNTAIN CO-OP Tare Weight 3D overlay) | spectrogramApp (MONTPELIER HUNGER MOUNTAIN CO-OP Spectrogram overlay) | waveformLabApp (MONTPELIER THREE PENNY TAPROOM Waveform Lab overlay) | songMakerApp (MONTPELIER POSITIVE PIE Song Maker overlay) | ricosArsenalApp (MONTPELIER BUCH SPIELER RECORDS RICO'S ARSENAL overlay) | riComposerApp (MONTPELIER BUCH SPIELER RECORDS RI-COMPOSER overlay) | polyToggleApp (MONTPELIER SARDUCCI'S PolyToggle overlay) | drawBoxApp (MONTPELIER A BOY'S WILL DrawBox overlay) | kandinskyApp (GOLDEN HOUR Kandinsky overlay) | cribbageApp (WINOOSKI Cribbage w/ Burns overlay) | goldenGlowApp (GOLDEN HOUR Golden Glow overlay) | wokStarApp (TINY THAI Wok Star overlay) | chordsApp (THE MONKEY HOUSE Chords overlay) | powerMovesApp (THE MONKEY HOUSE Power Moves overlay) | harmonicsApp (SNEAKERS BISTRO Harmonics overlay) | oscillatorsApp (BEVERAGE WAREHOUSE Oscillators overlay) | forkliftApp (BEVERAGE WAREHOUSE Forklift Frenzy overlay) | arpeggiosApp (TINY THAI Arpeggios overlay) | soundWavesApp (AUTUMN RECORDS Sound Waves overlay) | mpumpApp (AUTUMN RECORDS MPUMP overlay) | ricoRotaryApp (WINOOSKI RICO ROTARY overlay) | travSkatesApp (TALENT Trav Skates overlay) | nineBarsApp (BELLEVUE Nine Bars sudoku overlay) | drumMachineApp (BELLEVUE Infinite Drum Machine overlay) | inkDeskApp (BELLEVUE InkDesk Tattoo Business Toolkit overlay) | guitarApp (SPEAKING VOLUMES guitar overlay) | skateHipHopReaderApp (TALENT reader overlay) | splash | title | digChoice | history | slotChoose | select | characterIntro | play | dialog | record | win | danceParty | portal | fifa | minigame | hotkeys | crate | photo | lab | labLocked | santosStuLocked | shopBackLocked | labApp | chessApp | beatBotApp | organApp | minigolfApp | blackbookApp | crocSwampApp | qsdBalanceApp | vinylSnakeApp | waveformApp | bayouBreakApp | freqAltarApp | reverbReefApp | beatBrewingApp | drumPatternDocApp | gatorJamSlamApp | swampCaveApp | vocalChopBoothApp | vtDirtApp | penaltyKingsApp | digDashApp | digOnApp | rico1200App | ricoDawApp | filterLabApp | vinylNinjaSplash | vinylNinjaApp | diggerApp | hyperSwimApp | linusTugApp | connectFourApp | syrupRoadsApp | scoopBeatsApp | clawMachineApp | kangaidenVideo | kangaidenSplash | kangaidenApp | hiphopLibraryApp | truthKnocksVideo | truthKnocksSplash | truthKnocksApp | johnnySlidesVideo | johnnySlidesSplash | johnnySlidesApp | humbleTreasuresVideo | humbleTreasuresSplash | humbleTreasuresApp | dustRacingApp | cbPressApp | spotDiffApp | arkaiikImpactApp | precisionPointsApp | wishJamApp | anthillDeluxeApp
+let state = 'splash'; // firstCrackApp (MONTPELIER CAPITOL GROUNDS First Crack 3D coffee-roasting overlay) | runTableApp (MONTPELIER CHARLIE-O'S Run the Table 3D pool overlay) | doughTossApp (MONTPELIER POSITIVE PIE Dough Toss 3D overlay) | tareWeightApp (MONTPELIER HUNGER MOUNTAIN CO-OP Tare Weight 3D overlay) | spectrogramApp (MONTPELIER HUNGER MOUNTAIN CO-OP Spectrogram overlay) | waveformLabApp (MONTPELIER THREE PENNY TAPROOM Waveform Lab overlay) | songMakerApp (MONTPELIER POSITIVE PIE Song Maker overlay) | ricosArsenalApp (MONTPELIER BUCH SPIELER RECORDS RICO'S ARSENAL overlay) | riComposerApp (MONTPELIER BUCH SPIELER RECORDS RI-COMPOSER overlay) | polyToggleApp (MONTPELIER SARDUCCI'S PolyToggle overlay) | drawBoxApp (MONTPELIER A BOY'S WILL DrawBox overlay) | voiceSpinnerApp (MONTPELIER A BOY'S WILL Voice Spinner overlay) | kandinskyApp (GOLDEN HOUR Kandinsky overlay) | cribbageApp (WINOOSKI Cribbage w/ Burns overlay) | goldenGlowApp (GOLDEN HOUR Golden Glow overlay) | wokStarApp (TINY THAI Wok Star overlay) | chordsApp (THE MONKEY HOUSE Chords overlay) | powerMovesApp (THE MONKEY HOUSE Power Moves overlay) | harmonicsApp (SNEAKERS BISTRO Harmonics overlay) | oscillatorsApp (BEVERAGE WAREHOUSE Oscillators overlay) | forkliftApp (BEVERAGE WAREHOUSE Forklift Frenzy overlay) | arpeggiosApp (TINY THAI Arpeggios overlay) | soundWavesApp (AUTUMN RECORDS Sound Waves overlay) | mpumpApp (AUTUMN RECORDS MPUMP overlay) | ricoRotaryApp (WINOOSKI RICO ROTARY overlay) | travSkatesApp (TALENT Trav Skates overlay) | nineBarsApp (BELLEVUE Nine Bars sudoku overlay) | drumMachineApp (BELLEVUE Infinite Drum Machine overlay) | inkDeskApp (BELLEVUE InkDesk Tattoo Business Toolkit overlay) | guitarApp (SPEAKING VOLUMES guitar overlay) | skateHipHopReaderApp (TALENT reader overlay) | splash | title | digChoice | history | slotChoose | select | characterIntro | play | dialog | record | win | danceParty | portal | fifa | minigame | hotkeys | crate | photo | lab | labLocked | santosStuLocked | shopBackLocked | labApp | chessApp | beatBotApp | organApp | minigolfApp | blackbookApp | crocSwampApp | qsdBalanceApp | vinylSnakeApp | waveformApp | bayouBreakApp | freqAltarApp | reverbReefApp | beatBrewingApp | drumPatternDocApp | gatorJamSlamApp | swampCaveApp | vocalChopBoothApp | vtDirtApp | penaltyKingsApp | digDashApp | digOnApp | rico1200App | ricoDawApp | filterLabApp | vinylNinjaSplash | vinylNinjaApp | diggerApp | hyperSwimApp | linusTugApp | connectFourApp | syrupRoadsApp | scoopBeatsApp | clawMachineApp | kangaidenVideo | kangaidenSplash | kangaidenApp | hiphopLibraryApp | truthKnocksVideo | truthKnocksSplash | truthKnocksApp | johnnySlidesVideo | johnnySlidesSplash | johnnySlidesApp | humbleTreasuresVideo | humbleTreasuresSplash | humbleTreasuresApp | dustRacingApp | cbPressApp | spotDiffApp | arkaiikImpactApp | precisionPointsApp | wishJamApp | anthillDeluxeApp
 // State to snap back to when the [H] hotkeys popup is closed -- currently
 // always 'play' since that's the only state H can be opened from, but kept
 // as its own var in case another state wants to offer the popup later.
@@ -20503,7 +20516,7 @@ const music = {
 // enter/exit call sites, so it can't drift out of sync no matter which
 // of the several ways the player backs out of the lab popup (keyboard
 // [X], on-screen [X] button, closing the instrument iframe, etc.).
-const DUCKED_STATES = new Set(['lab', 'labApp', 'santosStu', 'chessApp', 'sunnySideDinerApp', 'beatBotApp', 'organApp', 'minigolfApp', 'blackbookApp', 'crocSwampApp', 'qsdBalanceApp', 'vinylSnakeApp', 'waveformApp', 'bayouBreakApp', 'freqAltarApp', 'reverbReefApp', 'beatBrewingApp', 'drumPatternDocApp', 'gatorJamSlamApp', 'swampCaveApp', 'vocalChopBoothApp', 'vtDirtApp', 'penaltyKingsApp', 'digDashApp', 'digOnApp', 'rico1200App', 'ricoDawApp', 'filterLabApp', 'characterIntro', 'vinylNinjaApp', 'diggerApp', 'johnnySlidesApp', 'humbleTreasuresApp', 'dustRacingApp', 'cbPressApp', 'spotDiffApp', 'guitarApp', 'hyperSwimApp', 'linusTugApp', 'connectFourApp', 'syrupRoadsApp', 'scoopBeatsApp', 'clawMachineApp', 'kangaidenVideo', 'kangaidenApp', 'hiphopLibraryApp', 'arkaiikImpactApp', 'precisionPointsApp', 'wishJamApp', 'anthillDeluxeApp', 'ricoRotaryApp', 'mpumpApp', 'soundWavesApp', 'arpeggiosApp', 'oscillatorsApp', 'forkliftApp', 'wokStarApp', 'goldenGlowApp', 'harmonicsApp', 'powerMovesApp', 'chordsApp', 'kandinskyApp', 'skateHipHopReaderApp', 'travSkatesApp', 'nineBarsApp', 'drumMachineApp', 'inkDeskApp', 'cribbageApp', 'drawBoxApp', 'polyToggleApp', 'songMakerApp', 'waveformLabApp', 'spectrogramApp', 'tareWeightApp', 'firstCrackApp', 'doughTossApp', 'runTableApp', 'riComposerApp', 'ricosArsenalApp', 'j2sProSkaterApp', 'danceParty', 'truthKnocksVideo', 'truthKnocksApp', 'johnnySlidesVideo', 'humbleTreasuresVideo']);
+const DUCKED_STATES = new Set(['lab', 'labApp', 'santosStu', 'chessApp', 'sunnySideDinerApp', 'beatBotApp', 'organApp', 'minigolfApp', 'blackbookApp', 'crocSwampApp', 'qsdBalanceApp', 'vinylSnakeApp', 'waveformApp', 'bayouBreakApp', 'freqAltarApp', 'reverbReefApp', 'beatBrewingApp', 'drumPatternDocApp', 'gatorJamSlamApp', 'swampCaveApp', 'vocalChopBoothApp', 'vtDirtApp', 'penaltyKingsApp', 'digDashApp', 'digOnApp', 'rico1200App', 'ricoDawApp', 'filterLabApp', 'characterIntro', 'vinylNinjaApp', 'diggerApp', 'johnnySlidesApp', 'humbleTreasuresApp', 'dustRacingApp', 'cbPressApp', 'spotDiffApp', 'guitarApp', 'hyperSwimApp', 'linusTugApp', 'connectFourApp', 'syrupRoadsApp', 'scoopBeatsApp', 'clawMachineApp', 'kangaidenVideo', 'kangaidenApp', 'hiphopLibraryApp', 'arkaiikImpactApp', 'precisionPointsApp', 'wishJamApp', 'anthillDeluxeApp', 'ricoRotaryApp', 'mpumpApp', 'soundWavesApp', 'arpeggiosApp', 'oscillatorsApp', 'forkliftApp', 'wokStarApp', 'goldenGlowApp', 'harmonicsApp', 'powerMovesApp', 'chordsApp', 'kandinskyApp', 'skateHipHopReaderApp', 'travSkatesApp', 'nineBarsApp', 'drumMachineApp', 'inkDeskApp', 'cribbageApp', 'drawBoxApp', 'voiceSpinnerApp', 'polyToggleApp', 'songMakerApp', 'waveformLabApp', 'spectrogramApp', 'tareWeightApp', 'firstCrackApp', 'doughTossApp', 'runTableApp', 'riComposerApp', 'ricosArsenalApp', 'j2sProSkaterApp', 'danceParty', 'truthKnocksVideo', 'truthKnocksApp', 'johnnySlidesVideo', 'humbleTreasuresVideo']);
 function syncMusicDuck() {
   const minigameDucked = state === 'minigame' && activeMinigame && activeMinigame.musicDucked;
   music.duck(DUCKED_STATES.has(state) || !!minigameDucked);
@@ -30616,6 +30629,130 @@ function closeDrawBoxApp(fromPopState) {
   }
 }
 
+// ---------------------------------------------------------------- VOICE SPINNER overlay (MONTPELIER, A BOY'S WILL)
+// VOICE SPINNER -- a record-scratching voice toy: record 3 seconds of your voice with the microphone (or tap "Sample voice" for a
+// built-in synthesised voice), then drag the spinning record with a finger or the mouse: spinning faster raises the pitch, slowing
+// down lowers it and spinning backwards plays the voice in reverse; an "Auto" menu spins it by itself (slow / normal / fast /
+// backwards). It sits on the floor of A BOY'S WILL, the little bookshop on Main Street in MONTPELIER (see the `aboywill` shop's
+// `minigames` list). Same "full-screen DOM overlay with an <iframe>" pattern as DRAWBOX / POLYTOGGLE above and just as
+// offline-proof: the whole page lives in VOICE_SPINNER_HTML below and is loaded through iframe.srcdoc, so there is no file to ship,
+// nothing to fetch and no network call anywhere (no samples, fonts, CDNs or service worker; the sample voice is generated with
+// WebAudio maths and a recording never leaves the device). The iframe is granted `microphone` for the Record button; if the
+// browser refuses it (e.g. no mic, or a context that blocks it) the app says so and the sample voice still works. Works with
+// mouse, touch or stylus, desktop or phone, portrait or landscape. [Esc] inside the iframe posts a message back (keys typed there
+// never reach this page).
+const VOICE_SPINNER_HTML = "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><title>Voice Spinner<\/title>\n<style>:root{--bg:#f6f4ff;--fg:#1d1b2e;--pn:#ffffff;--ac:#6c4cf5;--mu:#6b6880;--bd:#d6d1ee;color-scheme:light}\n@media (prefers-color-scheme:dark){:root:not([data-theme=\"light\"]){--bg:#14121f;--fg:#f1eeff;--pn:#211e33;--ac:#9a82ff;--mu:#a29fb8;--bd:#3a3554;color-scheme:dark}}\n:root[data-theme=\"dark\"]{--bg:#14121f;--fg:#f1eeff;--pn:#211e33;--ac:#9a82ff;--mu:#a29fb8;--bd:#3a3554;color-scheme:dark}\n:root{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}\nhtml{scroll-padding-top:env(safe-area-inset-top,0px);height:100%;background:var(--bg)}\n*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}\nbody{margin:0;height:100%;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:15px/1.3 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}\n.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 12px;border-bottom:1px solid var(--bd)}\nh1{font-size:17px;margin:0 auto 0 0;white-space:nowrap}\nbutton,select{font:inherit;color:var(--fg);background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:6px 12px;min-height:38px;cursor:pointer;max-width:100%}\nbutton.on{background:var(--ac);color:#fff;border-color:var(--ac)}\nlabel{display:inline-flex;align-items:center;gap:6px;color:var(--mu);font-size:13px}\ninput[type=range]{width:90px;accent-color:var(--ac)}\nmain{flex:1;min-height:0;position:relative}\ncanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}\n.hint{position:absolute;left:8px;right:8px;bottom:6px;text-align:center;color:var(--mu);font-size:12px;pointer-events:none}\n@media (max-height:500px){.bar{padding:4px 10px;gap:4px 8px}h1{font-size:14px}button,select{min-height:32px;padding:3px 9px}.hint{display:none}}\n<\/style><\/head><body>\n<header class=\"bar\"><h1>Voice Spinner<\/h1><button id=\"rec\">\ud83c\udfa4 Record<\/button><button id=\"smp\">Sample voice<\/button>\n<select id=\"auto\"><option value=\"0\">Spin by hand<\/option><option value=\"0.5\">Auto: slow<\/option><option value=\"1\">Auto: normal<\/option><option value=\"2\">Auto: fast<\/option><option value=\"-1\">Auto: backwards<\/option><\/select><\/header>\n<main><canvas id=\"cv\"><\/canvas><div class=\"hint\">Record your voice or use the sample, then drag the record to spin it.<\/div><\/main>\n<script>const AC=new(window.AudioContext||window.webkitAudioContext)();\nconst OUT=AC.createGain();OUT.gain.value=.8;\nconst CMP=AC.createDynamicsCompressor();OUT.connect(CMP);CMP.connect(AC.destination);\nconst unlock=()=>{if(AC.state!=='running')AC.resume()};\n['pointerdown','pointerup','touchend','click','keydown'].forEach(e=>addEventListener(e,unlock,{passive:true}));\nconst $=s=>document.querySelector(s);\nconst mtof=m=>440*Math.pow(2,(m-69)/12);\nconst NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];\nconst NBUF=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);{const d=NBUF.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}\nfunction env(g,t,v,a,d){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}\nfunction tone(f,t,d,o){o=o||{};t=t||AC.currentTime;const os=AC.createOscillator(),g=AC.createGain(),a=o.a||.005;os.type=o.type||'triangle';os.frequency.value=f;env(g,t,o.v||.3,a,d);os.connect(g);g.connect(o.dest||OUT);os.start(t);os.stop(t+d+a+.05);return os}\nfunction note(inst,m,t,d,v){t=t||AC.currentTime;d=d||.5;v=v||.3;const f=mtof(m);\n if(inst=='piano'){tone(f,t,d*1.6,{type:'triangle',v});tone(f*2,t,d*.6,{type:'sine',v:v*.4})}\n else if(inst=='synth'){const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;lp.connect(OUT);tone(f,t,d,{type:'sawtooth',v:v*.5,dest:lp,a:.01})}\n else if(inst=='marimba'){tone(f,t,.5,{type:'sine',v});tone(f*4,t,.08,{type:'sine',v:v*.5})}\n else if(inst=='bell'){tone(f,t,1.4,{type:'sine',v:v*.8});tone(f*2.76,t,.9,{type:'sine',v:v*.3});tone(f*5.4,t,.4,{type:'sine',v:v*.15})}\n else if(inst=='organ'){[1,2,3].forEach(k=>tone(f*k,t,d,{type:'sine',v:v/(k+.5),a:.02}))}\n else tone(f,t,d*.6,{type:'square',v:v*.35})}\nfunction nz(t,d,type,fr,v,q){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NBUF;f.type=type;f.frequency.value=fr;if(q)f.Q.value=q;env(g,t,v,.001,d);s.connect(f);f.connect(g);g.connect(OUT);s.start(t);s.stop(t+d+.05)}\nfunction drum(k,t,v){t=t||AC.currentTime;v=v||1;\n if(k=='kick'||k=='tom'){const o=AC.createOscillator(),g=AC.createGain(),kk=k=='kick';o.frequency.setValueAtTime(kk?150:220,t);o.frequency.exponentialRampToValueAtTime(kk?40:100,t+(kk?.12:.15));env(g,t,(kk?1:.7)*v,.002,kk?.35:.3);o.connect(g);g.connect(OUT);o.start(t);o.stop(t+.45)}\n else if(k=='snare'){nz(t,.18,'bandpass',1800,.6*v,.8);tone(190,t,.1,{type:'triangle',v:.4*v})}\n else if(k=='hat')nz(t,.05,'highpass',7000,.35*v);\n else if(k=='open')nz(t,.3,'highpass',6000,.3*v);\n else if(k=='clap'){[0,.012,.024].forEach(x=>nz(t+x,.09,'bandpass',1300,.5*v,1.2))}}\nfunction fit(cv,draw){const r=()=>{const d=Math.min(devicePixelRatio||1,2),b=cv.getBoundingClientRect();if(!b.width||!b.height)return;cv.width=Math.round(b.width*d);cv.height=Math.round(b.height*d);cv.W=b.width;cv.H=b.height;cv.getContext('2d').setTransform(d,0,0,d,0,0);if(draw)draw()};new ResizeObserver(r).observe(cv);addEventListener('orientationchange',()=>setTimeout(r,250));r()}\nconst pt=(cv,e)=>{const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};\nconst css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();\nfunction rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}\nfunction raf(fn){let l=performance.now();(function f(n){const dt=Math.min(.05,(n-l)/1000);l=n;fn(dt,n);requestAnimationFrame(f)})(l)}\n\nconst cv=$('#cv'),c=cv.getContext('2d'),hint=$('.hint');fit(cv);\nconst gF=AC.createGain(),gR=AC.createGain();gF.gain.value=0;gR.gain.value=0;gF.connect(OUT);gR.connect(OUT);\nlet sF,sR,have=false,ang=0,w=0,drag=false,la=0,lt=0,auto=0,lastMove=0;\nconst mk=(b,g)=>{const s=AC.createBufferSource();s.buffer=b;s.loop=true;s.connect(g);s.start();return s};\nfunction load(b){if(sF){sF.stop();sR.stop()}const r=AC.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let ch=0;ch<b.numberOfChannels;ch++){const s=b.getChannelData(ch),d=r.getChannelData(ch);for(let i=0;i<s.length;i++)d[i]=s[s.length-1-i]}sF=mk(b,gF);sR=mk(r,gR);have=true;hint.textContent='Drag the record. Faster is higher, backwards plays in reverse.'}\nfunction sample(){const sr=AC.sampleRate,n=Math.floor(sr*1.4),b=AC.createBuffer(1,n,sr),d=b.getChannelData(0),G=(f,m,s)=>Math.exp(-Math.pow((f-m)/s,2));let ph=0,mx=0;\n for(let i=0;i<n;i++){const t=i/n,f0=150-30*t+4*Math.sin(i/sr*40);ph+=f0/sr;let s=0;for(let k=1;k<=36;k++){const f=k*f0;s+=(G(f,700,200)+.6*G(f,1150,150)+.15*G(f,2600,300))/k*Math.sin(6.2832*k*ph)}d[i]=s*Math.min(1,t*20,(1-t)*20);mx=Math.max(mx,Math.abs(d[i]))}\n for(let i=0;i<n;i++)d[i]*=.6/mx;load(b)}\n$('#smp').onclick=sample;\n$('#rec').onclick=async()=>{try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),mr=new MediaRecorder(st),ch=[];mr.ondataavailable=e=>ch.push(e.data);\n mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());try{load(await AC.decodeAudioData(await new Blob(ch,{type:mr.mimeType}).arrayBuffer()))}catch(e){hint.textContent='Could not read the recording. Try the sample voice.'}};\n mr.start();hint.textContent='Recording\u2026 say something (3 seconds)';$('#rec').classList.add('on');setTimeout(()=>{mr.stop();$('#rec').classList.remove('on')},3000)}catch(e){hint.textContent='Microphone unavailable. Use the sample voice instead.'}};\n$('#auto').onchange=e=>auto=+e.target.value;\nconst geo=()=>({x:cv.W/2,y:cv.H/2,R:Math.min(cv.W,cv.H)*.42});\nconst A=e=>{const g=geo(),p=pt(cv,e);return Math.atan2(p.y-g.y,p.x-g.x)};\ncv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag=true;la=A(e);lt=performance.now();lastMove=lt});\ncv.addEventListener('pointermove',e=>{if(!drag)return;const a=A(e),n=performance.now();let da=a-la;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;w=.5*w+.5*(da/Math.max(.008,(n-lt)/1000));ang+=da;la=a;lt=n;lastMove=n});\nconst up=()=>{drag=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);\nraf((dt,now)=>{const W=cv.W;if(!W)return;\n if(!drag){if(auto)w+=(auto*3.5-w)*Math.min(1,dt*4);else w*=Math.pow(.12,dt);ang+=w*dt}else if(now-lastMove>70)w*=Math.pow(.01,dt);\n const rate=Math.min(4,Math.max(.03,Math.abs(w)/3.5)),t=AC.currentTime;\n if(have){sF.playbackRate.setTargetAtTime(rate,t,.03);sR.playbackRate.setTargetAtTime(rate,t,.03);gF.gain.setTargetAtTime(w>.12?1:0,t,.03);gR.gain.setTargetAtTime(w<-.12?1:0,t,.03)}\n const g=geo();c.clearRect(0,0,W,cv.H);c.save();c.translate(g.x,g.y);\n c.fillStyle='#17151f';c.beginPath();c.arc(0,0,g.R,0,7);c.fill();\n c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=1;for(let r=g.R*.4;r<g.R;r+=g.R*.06){c.beginPath();c.arc(0,0,r,0,7);c.stroke()}\n c.rotate(ang);c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=5;[.5,.7,.9].forEach(k=>{c.beginPath();c.arc(0,0,g.R*k,0,.7);c.stroke();c.beginPath();c.arc(0,0,g.R*k,Math.PI,Math.PI+.7);c.stroke()});\n c.fillStyle=`hsl(${(have?330:250)},75%,58%)`;c.beginPath();c.arc(0,0,g.R*.3,0,7);c.fill();c.fillStyle='#fff';c.fillRect(g.R*.12,-3,g.R*.18,6);\n c.restore();c.fillStyle='#fff';c.beginPath();c.arc(g.x,g.y,5,0,7);c.fill();\n c.fillStyle=css('--mu');c.font='13px system-ui';c.textAlign='center';c.fillText(have?(Math.abs(w)<.12?'paused':(w>0?'forward ':'backward ')+rate.toFixed(1)+'\u00d7'):'no sound loaded yet',g.x,g.y+g.R+22)});<\/script><script>\n/* Voice Spinner inside A BOY'S WILL: Esc hands control back to the game, and any tap re-focuses this frame. */\naddEventListener('keydown',function(e){if(e.key!=='Escape')return;try{parent.postMessage({voiceSpinner:'close'},'*')}catch(x){}},true);\naddEventListener('pointerdown',function(){try{window.focus()}catch(x){}},true);\n<\/script>\n<\/body><\/html>";
+let voiceSpinnerOverlayEl = null, voiceSpinnerOverlayFrame = null;
+let voiceSpinnerReturnState = 'play';
+let voiceSpinnerHistoryPushed = false; // mirrors drawBoxHistoryPushed -- see openVoiceSpinnerApp()/closeVoiceSpinnerApp()
+
+function createVoiceSpinnerOverlay() {
+  const style = document.createElement('style');
+  style.textContent = `
+    #voiceSpinnerApp {
+      position: fixed; inset: 0; z-index: 1000;
+      background: #000;
+      display: none; flex-direction: column;
+      box-sizing: border-box;
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+    #voiceSpinnerApp.open { display: flex; }
+    #voiceSpinnerApp .vs-bar {
+      flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 8px 14px;
+      background: linear-gradient(#2f4a3b, #1d3025);
+      border-bottom: 2px solid #d9b04a;
+      padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    }
+    #voiceSpinnerApp .vs-title {
+      color: #d9b04a; font: bold 14px monospace; letter-spacing: 0.5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #voiceSpinnerApp .vs-close {
+      flex: 0 0 auto; cursor: pointer;
+      background: rgba(217,176,74,0.16);
+      border: 1.5px solid rgba(217,176,74,0.9);
+      color: #e8dcc0; border-radius: 8px;
+      padding: 7px 16px; font: bold 13px monospace; white-space: nowrap;
+      -webkit-user-select: none; user-select: none;
+    }
+    #voiceSpinnerApp .vs-close:active { background: rgba(217,176,74,0.45); }
+    #voiceSpinnerApp iframe {
+      flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #000;
+    }
+    @media (max-height: 480px) {
+      #voiceSpinnerApp .vs-bar { padding: 4px 12px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); }
+      #voiceSpinnerApp .vs-title { font-size: 12px; }
+      #voiceSpinnerApp .vs-close { padding: 4px 12px; font-size: 12px; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  voiceSpinnerOverlayEl = document.createElement('div');
+  voiceSpinnerOverlayEl.id = 'voiceSpinnerApp';
+
+  const bar = document.createElement('div');
+  bar.className = 'vs-bar';
+  const title = document.createElement('div');
+  title.className = 'vs-title';
+  title.textContent = "VOICE SPINNER \u2014 A BOY'S WILL";
+  const closeBtn = document.createElement('div');
+  closeBtn.className = 'vs-close';
+  closeBtn.textContent = '\u2190 BACK TO MONTPELIER';
+  bindTap(closeBtn, closeVoiceSpinnerApp);
+  bar.appendChild(title);
+  bar.appendChild(closeBtn);
+
+  voiceSpinnerOverlayFrame = document.createElement('iframe');
+  voiceSpinnerOverlayFrame.setAttribute('allow', 'autoplay; microphone');
+
+  voiceSpinnerOverlayEl.appendChild(bar);
+  voiceSpinnerOverlayEl.appendChild(voiceSpinnerOverlayFrame);
+  document.body.appendChild(voiceSpinnerOverlayEl);
+
+  // [Esc] pressed while the iframe itself has keyboard focus never reaches this page's keydown
+  // handler, so the app posts a message instead (see the script appended to VOICE_SPINNER_HTML).
+  window.addEventListener('message', (e) => {
+    if (!voiceSpinnerOverlayFrame || e.source !== voiceSpinnerOverlayFrame.contentWindow) return;
+    if (e.data && e.data.voiceSpinner === 'close' && state === 'voiceSpinnerApp') closeVoiceSpinnerApp();
+  });
+}
+createVoiceSpinnerOverlay();
+
+// Opens the Voice Spinner overlay and switches state to 'voiceSpinnerApp'. Called from
+// MINIGAME_ACTIONS.voicespinner (E on the record in A BOY'S WILL, or tapping its floating sign).
+function openVoiceSpinnerApp() {
+  voiceSpinnerReturnState = state;
+  voiceSpinnerOverlayFrame.srcdoc = VOICE_SPINNER_HTML;
+  voiceSpinnerOverlayEl.classList.add('open');
+  state = 'voiceSpinnerApp';
+  voiceSpinnerOverlayFrame.addEventListener('load', () => {
+    try { voiceSpinnerOverlayFrame.contentWindow.focus(); } catch (e) { /* a tap will focus it */ }
+  }, { once: true });
+  // Same throwaway-history-entry trick as openDrawBoxApp() etc., so the browser/OS back gesture
+  // closes the overlay instead of leaving the game.
+  history.pushState({ voiceSpinnerApp: true }, '');
+  voiceSpinnerHistoryPushed = true;
+}
+
+// Tears the iframe back down (which also stops the sound and releases the microphone; the recording is not kept)
+// and returns to the bookshop floor. fromPopState: true when the browser's back button already
+// consumed the history entry, so history.back() must not be called again.
+function closeVoiceSpinnerApp(fromPopState) {
+  voiceSpinnerOverlayEl.classList.remove('open');
+  voiceSpinnerOverlayFrame.removeAttribute('srcdoc');
+  voiceSpinnerOverlayFrame.src = 'about:blank';
+  reclaimGameFocus(voiceSpinnerOverlayFrame);
+  state = voiceSpinnerReturnState;
+  if (!fromPopState && voiceSpinnerHistoryPushed) {
+    voiceSpinnerHistoryPushed = false;
+    history.back();
+  } else {
+    voiceSpinnerHistoryPushed = false;
+  }
+}
+
 // ---------------------------------------------------------------- POLYTOGGLE overlay (MONTPELIER, SARDUCCI'S)
 // POLYTOGGLE -- a polymeter / polyrhythm step sequencer: up to 8 lanes (kick, snare, hat, synth), each with its own
 // loop length (1-16 steps), 12/19/24/31-EDO tuning and a pitch slider, a BPM slider, and a Polymeter/Polyrhythm switch;
@@ -33691,6 +33828,8 @@ window.addEventListener('popstate', () => {
     closeCribbageApp(true);
   } else if (state === 'drawBoxApp') {
     closeDrawBoxApp(true);
+  } else if (state === 'voiceSpinnerApp') {
+    closeVoiceSpinnerApp(true);
   } else if (state === 'polyToggleApp') {
     closePolyToggleApp(true);
   } else if (state === 'songMakerApp') {
@@ -33733,7 +33872,7 @@ canvas.addEventListener('pointerdown', (e) => {
     const vx = (e.clientX - rect.left) * (canvas.width / rect.width);
     const vy = (e.clientY - rect.top) * (canvas.height / rect.height);
     handleStuTap(vx, vy);
-  } else if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'waveformLabApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'firstCrackApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
+  } else if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'voiceSpinnerApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'waveformLabApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'firstCrackApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
     // The DOM overlay sits on top of (and outside) the canvas while an
     // instrument/the chess app/the beat bot/the organ/mini golf/the
     // blackbook/Gator Grooves/Vinyl Snake/Bayou Break Station/Gator Jam
@@ -34362,6 +34501,10 @@ function update(dt) {
     // DOM overlay owns input; its own back button and [Esc] close it, and the on-screen [X]
     // touch button still works via buyPressed.
     if (buyPressed) closeDrawBoxApp();
+  } else if (state === 'voiceSpinnerApp') {
+    // DOM overlay owns input; its own back button and [Esc] close it, and the on-screen [X]
+    // touch button still works via buyPressed.
+    if (buyPressed) closeVoiceSpinnerApp();
   } else if (state === 'polyToggleApp') {
     // DOM overlay owns input; its own back button and [Esc] close it, and the on-screen [X]
     // touch button still works via buyPressed.
@@ -36842,6 +36985,79 @@ function drawMinigameDrawBox(wx, wy, time, seed, label) {
   return { cx, cy, hw: W / 2 + 14, hh: H / 2 + 34 };
 }
 
+// Alternate mini-game marker used when a map entry sets `icon: 'voicespinner'` (VOICE SPINNER, the record-scratching voice toy
+// on the floor of A BOY'S WILL in MONTPELIER) -- same bob/label/hitbox contract as drawMinigameDrawBox() above. Drawn as a
+// little floating vinyl record on a thin post: a black disc with grooves, a magenta label with a white notch that keeps
+// spinning (and now and then spins backwards), a gold rim, and sound-wave arcs pulsing off one side, so it reads as
+// "scratch your own voice." `time` is in seconds.
+function drawMinigameVoiceSpinner(wx, wy, time, seed, label) {
+  const s = MINIGAME_OBJECT_SCALE;
+  const bob = Math.sin(time * 3 + seed) * 3;
+  const R = 17 * s;
+  const W = R * 2, H = R * 2;
+  const cx = wx, cy = wy - 48 + bob;
+  const GOLD = '#d9b04a';
+  // spin forward, then a quick scratch backwards every few seconds
+  const phase = (time + seed * 0.3) % 4;
+  const spin = phase < 3 ? time * 3.2 : time * 3.2 - (phase - 3) * 9;
+  ctx.save();
+
+  // thin post connecting the record down to the floor
+  ctx.strokeStyle = '#3a2210';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(wx, cy + R);
+  ctx.lineTo(wx, wy - 14);
+  ctx.stroke();
+
+  // sound-wave arcs pulsing off the right side
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 3; k++) {
+    const t = ((time * 0.9 + k / 3) % 1);
+    ctx.globalAlpha = (1 - t) * 0.85;
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(cx + R * 0.4, cy, R * (1.15 + t * 0.9), -0.7, 0.7);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // vinyl disc with a gold rim
+  ctx.fillStyle = '#17151f';
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = GOLD; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1;
+  for (let r = R * 0.5; r < R * 0.95; r += R * 0.16) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // spinning part: two light sheen arcs, the magenta label and a white notch
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(spin);
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(0, 0, R * 0.75, 0, 0.8); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, R * 0.75, Math.PI, Math.PI + 0.8); ctx.stroke();
+  ctx.fillStyle = '#e6458f';
+  ctx.beginPath(); ctx.arc(0, 0, R * 0.36, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(R * 0.14, -1.2 * s, R * 0.22, 2.4 * s);
+  ctx.restore();
+  ctx.fillStyle = '#17151f';
+  ctx.beginPath(); ctx.arc(cx, cy, 1.8 * s, 0, Math.PI * 2); ctx.fill();
+
+  // floating label -- flashes between the label and the tap hint
+  const flashOnLabel = Math.floor(time / 1.4) % 2 === 0;
+  ctx.fillStyle = GOLD;
+  ctx.font = `bold ${Math.round(9 * s)}px monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillText(flashOnLabel ? (label || 'MINI-GAME') : 'TAP TO OPEN', cx, cy - R - 10 * s);
+  ctx.restore();
+
+  return { cx, cy, hw: W / 2 + 14, hh: H / 2 + 34 };
+}
+
 // Alternate mini-game marker used when a map entry sets `icon: 'polytoggle'` (POLYTOGGLE, the step sequencer on the
 // floor of SARDUCCI'S in MONTPELIER) -- same bob/label/hitbox contract as drawMinigameDrawBox() above. Drawn as a
 // little floating wine-red sequencer plate on a thin post: three rows of pads with different loop lengths (3, 4 and
@@ -37917,7 +38133,7 @@ function render(time) {
     drawSplash();
     return;
   }
-  if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'characterIntro' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'waveformLabApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'firstCrackApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
+  if (state === 'labApp' || state === 'chessApp' || state === 'sunnySideDinerApp' || state === 'beatBotApp' || state === 'organApp' || state === 'minigolfApp' || state === 'blackbookApp' || state === 'crocSwampApp' || state === 'qsdBalanceApp' || state === 'vinylSnakeApp' || state === 'waveformApp' || state === 'bayouBreakApp' || state === 'freqAltarApp' || state === 'reverbReefApp' || state === 'beatBrewingApp' || state === 'drumPatternDocApp' || state === 'gatorJamSlamApp' || state === 'swampCaveApp' || state === 'vocalChopBoothApp' || state === 'vtDirtApp' || state === 'penaltyKingsApp' || state === 'digDashApp' || state === 'digOnApp' || state === 'rico1200App' || state === 'ricoDawApp' || state === 'filterLabApp' || state === 'characterIntro' || state === 'vinylNinjaApp' || state === 'diggerApp' || state === 'johnnySlidesApp' || state === 'humbleTreasuresApp' || state === 'dustRacingApp' || state === 'cbPressApp' || state === 'spotDiffApp' || state === 'guitarApp' || state === 'hyperSwimApp' || state === 'linusTugApp' || state === 'connectFourApp' || state === 'syrupRoadsApp' || state === 'scoopBeatsApp' || state === 'clawMachineApp' || state === 'kangaidenApp' || state === 'truthKnocksApp' || state === 'hiphopLibraryApp' || state === 'arkaiikImpactApp' || state === 'precisionPointsApp' || state === 'wishJamApp' || state === 'anthillDeluxeApp' || state === 'ricoRotaryApp' || state === 'mpumpApp' || state === 'soundWavesApp' || state === 'arpeggiosApp' || state === 'oscillatorsApp' || state === 'forkliftApp' || state === 'wokStarApp' || state === 'goldenGlowApp' || state === 'harmonicsApp' || state === 'powerMovesApp' || state === 'chordsApp' || state === 'kandinskyApp' || state === 'skateHipHopReaderApp' || state === 'travSkatesApp' || state === 'nineBarsApp' || state === 'drumMachineApp' || state === 'inkDeskApp' || state === 'cribbageApp' || state === 'drawBoxApp' || state === 'voiceSpinnerApp' || state === 'polyToggleApp' || state === 'songMakerApp' || state === 'waveformLabApp' || state === 'spectrogramApp' || state === 'tareWeightApp' || state === 'firstCrackApp' || state === 'doughTossApp' || state === 'runTableApp' || state === 'riComposerApp' || state === 'ricosArsenalApp' || state === 'j2sProSkaterApp') {
     // Same reasoning as the labApp overlay: a DOM element (the <video>,
     // see createCharacterIntroOverlay(), the chess <iframe>, see
     // createChessOverlay(), the beat bot <iframe>, see
@@ -38104,6 +38320,8 @@ function render(time) {
         ? drawMinigameCribbage(wx, wy, time, seed, mg.label)
         : mg.icon === 'drawbox'
         ? drawMinigameDrawBox(wx, wy, time, seed, mg.label)
+        : mg.icon === 'voicespinner'
+        ? drawMinigameVoiceSpinner(wx, wy, time, seed, mg.label)
         : mg.icon === 'polytoggle'
         ? drawMinigamePolyToggle(wx, wy, time, seed, mg.label)
         : mg.icon === 'songmaker'
@@ -40789,7 +41007,7 @@ function bsBinTops(c, x, base, w, seed) {
 // Tile map (14x10, TILE = 32): back-wall row 1 = bookcases x1-7 + x10-12 and the fireplace x8-9; bookcases down col 1 and
 // col 12 (rows 2-8); desk = row 3 cols 2-4 with ALICE at (3,2); book cart (5,2); armchairs (6,3) (11,3) (10,7);
 // loveseat (8,5)(9,5); new-arrivals table (3,5)(4,5); lamp table (11,7); fern (2,8). Exit = (6,9). The DRAWBOX sketchpad
-// marker floats over open floor at (4,7) (see the `aboywill` shop's `minigames` list).
+// marker floats over open floor at (4,7), and the VOICE SPINNER record marker at (8,7) (see the `aboywill` shop's `minigames` list).
 const BK_SPINES = ['#8c2f39', '#2f5d62', '#d9a441', '#3c4f76', '#5b3a29', '#a8573a', '#4b6a3a', '#6a3f6e', '#c9b27c', '#2a2a33', '#7c8f4a', '#b3472e', '#e2d6b8', '#375a8a', '#9a6a3a', '#1f4a3a'];
 const BK_WOOD = '#4a2b16', BK_WOOD_M = '#6b4023', BK_WOOD_L = '#8a5a30', BK_CREAM = '#e8dcc0', BK_GOLD = '#d9b04a', BK_DGOLD = '#9a7424', BK_GRN = '#2f4a3b';
 
