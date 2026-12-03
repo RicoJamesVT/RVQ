@@ -14578,6 +14578,14 @@ timImg.src = 'assets/tim.png';
 const kendraImg = new Image();
 kendraImg.src = 'assets/kendra.png';
 
+// LUKE -- the keeper of HUNGER MOUNTAIN CO-OP in MONTPELIER (Level 5). He just moved to Vermont from Arizona to start
+// college in the area, and he really hates the winter. Pixel-art sprite: wild spiky black hair over one eye, a black stud
+// earring, a black tee under a green CO-OP apron with a leaf badge, a studded wristband, blue jeans and black-and-white
+// high-tops. Drawn as a shop keeper (see keeperImgs.LUKE below), not a roaming npc, so he doesn't need an entry in
+// SHOP_NPC_IMAGES. Sprite is assets/luke.png.
+const lukeImg = new Image();
+lukeImg.src = 'assets/luke.png';
+
 // THE AZTEXT -- the VT hip hop duo and local legends, rocking the stage at THE
 // MONKEY HOUSE in WINOOSKI (Level 4). PRO (aka "Pro Knows Music") is on the left
 // in the teal cap, grey v-neck and black backpack; LEARIC is on the right in the
@@ -18850,7 +18858,7 @@ const shops = {
   // islands, a pantry gondola and a rug with two cafe tables. Solid props are plain tiles the painter dresses up: blockTiles = the
   // whole back-wall row (1..12,1), bulk bins (1..4,2), coolers (5..8,2), Vermont shelf (9,2)(10,2), bread rack (12,2), pantry
   // gondola (9..11,5); extraTables = produce islands (2,5)(3,5)(2,8)(3,8) + cafe tables (9,8)(11,8). The counter is row 3 cols 9-12
-  // (tableRange) with the CLERK at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle stays open.
+  // (tableRange) with the keeper, LUKE, at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle stays open.
   // Three junk-only dig crates (c.hmSeed, see HUNGER_MOUNTAIN_JUNK) at (1,5), (12,4) and (12,8): (1,5) is on the west strip above the
   // TARE WEIGHT stand, reached from (1,4) and (1,6); (12,4) is the end of the east strip under the counter, reached from (11,4) and
   // (12,5); (12,8) is the south-east corner below the SPECTROGRAM kiosk, reached from (12,7). All stay clear of the door (6,9), the
@@ -18877,18 +18885,22 @@ const shops = {
       { id: 'spectrogram', tx: 12, ty: 6, label: 'SPECTROGRAM', icon: 'spectrogram' },
       { id: 'tareweight', tx: 1, ty: 7, label: 'TARE WEIGHT', icon: 'tareweight' },
     ],
-    keeper: { x: 11, y: 2, name: 'THE CO-OP CLERK', shirt: '#2f6b3a', skin: '#d9a47c',
+    // The keeper is LUKE (sprite assets/luke.png -- see keeperImgs.LUKE): a new-to-Vermont college kid from Arizona who hates winter.
+    keeper: { x: 11, y: 2, name: 'LUKE', shirt: '#26262a', skin: '#e8b090',
       lines: [
-        'Welcome to Hunger Mountain Co-op. Local food, local farms, and a shopping cart that always has one bad wheel.',
-        'Co-op means the people who shop here own the place. Every member gets a vote. Yes, even on the kombucha selection.',
-        'Produce is out front. Vermont apples this time of year. Crisp ones, soft ones, ones that taste like a cold morning.',
-        'The bulk bins are on the left. Bring your own jar, weigh it, fill it, and feel good about yourself.',
-        'Check the Vermont shelf by the register. Maple syrup, honey, hot sauce, and jam from farms you could probably drive to.',
-        'The dairy case is full of milk from Vermont cows. I do not know the cows. I do know the farmers. Close enough.',
-        'Look out the big window. That is the fall foliage doing its thing. Leaf peepers get the good parking spots and nobody likes it.',
-        'The bulletin board has everything. Farm shares, contra dances, a lost mitten. Somebody always finds the mitten.',
-        'Named for the mountain just outside town. Hike it first, then shop here hungry. Dangerous for a grocery budget.',
-        'Looking for records? Buch Spieler, west end of Main Street. Grab an apple for the walk. Do not drip cider on the vinyl.',
+        "Hey. Welcome to Hunger Mountain Co-op. I'm Luke. I'm new here. Like, new to Vermont new.",
+        "I just moved here from Arizona. I'm starting college in the area, and this job keeps me in groceries. Back home, 'cold' meant a light jacket at sunrise.",
+        "Everybody keeps telling me, 'Just wait for winter.' Like it's a surprise party. I do not want the surprise party.",
+        "Nobody warned me about the shoveling. In Arizona, snow is something you see on TV. Here it is something you are responsible for.",
+        "People in this town say 'it's not that cold' at twelve degrees. I own a down coat and two hoodies and I still don't trust any of it.",
+        "I miss the sun. I miss 110 degrees. I never thought I'd say that, but at least heat doesn't freeze your windshield shut.",
+        "Co-op means the people who shop here own the place. Every member gets a vote. I'm told I get one too. My first motion is heated floors.",
+        "Produce is out front. Vermont apples. They're really good. That's the one thing I'll give this place, besides the maple syrup.",
+        "Bulk bins are on the left. Bring a jar, weigh it, fill it. The tare weight stand by the west wall is the only thing here that makes sense to me. Numbers don't get cold.",
+        "The Vermont shelf by the register is maple syrup, honey, hot sauce and jam. The maple is the one thing that makes the cold sort of worth it. Do not tell my friends back in Arizona I said that.",
+        "Look out the big window. That's the fall foliage. Everybody says it's so pretty. Yeah, and then it all falls off and it's winter. I'm not falling for it.",
+        "The bulletin board has farm shares, contra dances and a lost mitten. Mittens. Apparently I need those now. Plural.",
+        "Looking for records? Buch Spieler, west end of Main Street. Bundle up. Seriously. Bundle up.",
       ] },
     crateSpots: [[1, 5], [12, 4], [12, 8]],
     crates: [ { hmSeed: 0 }, { hmSeed: 1 }, { hmSeed: 2 } ],
@@ -59192,6 +59204,8 @@ keeperImgs.ALICE = aliceImg;
 keeperImgs.TIM = timImg;
 // POSITIVE PIE's keeper, KENDRA -- same idea as TIM above (art declared up with the other pre-drawn characters).
 keeperImgs.KENDRA = kendraImg;
+// HUNGER MOUNTAIN CO-OP's keeper, LUKE -- same idea as KENDRA above (art declared up with the other pre-drawn characters).
+keeperImgs.LUKE = lukeImg;
 // THE VERMONT STATE HOUSE's keeper, THE OLD STATESMAN -- same idea as WES above. His sprite is
 // assets/bernie.png (the same file hangs in the portrait frame inside the State House); a second Image
 // is declared here so this registration doesn't depend on declaration order. Cached by the browser, so
