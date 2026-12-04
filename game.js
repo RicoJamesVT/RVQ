@@ -14716,6 +14716,12 @@ sedOneImg.src = 'assets/sedone.png';
 const iRhymesImg = new Image();
 iRhymesImg.src = 'assets/irhymes.png';
 
+// ERIN -- Sed One's wife and a huge, lifelong supporter of the local music scene. Pre-drawn pixel-art sprite (long brown hair,
+// silver-and-gold bat circlet, black leather moto jacket, belt buckle, buckled boots), same shop-npc treatment as SED ONE /
+// I RHYMES (see SHOP_NPC_IMAGES below). She hangs out on the POSITIVE PIE floor enjoying the 3rd CHAMBER show. Sprite is assets/erin.png.
+const erinImg = new Image();
+erinImg.src = 'assets/erin.png';
+
 // OLD GOLD -- a super talented beatmaker who used to live in VT and now lives in NH.
 // He's back in town digging at all his favorite spots to take some fresh goods home
 // to NH and cook up. Pixel-art sprite: gray knit beanie, black-framed glasses, navy
@@ -19008,6 +19014,19 @@ const shops = {
           "Trading bars with Sed One is the whole point. He sets it up, I catch it, we send it right back.",
           "Kanga cuts the transitions so clean you won't hear the seam. Watch his hands when the tempo shifts.",
           "Positive Pie gives us the stage, you give us the room. That's the deal.",
+        ] },
+      // ERIN -- Sed One's wife, front and center for the show. Stands at (12,4), the open tile just below the PA stack on the east side of the
+      // stage (clear of the dining table (11,5), the crate at (12,7), the door (6,9), the spawn (6.5,7.5) and the center aisle), and is
+      // reached from (11,4) or (12,5). Bobs along to 3rd CHAMBER with a slow, easy sway (a fan, not a performer).
+      { id: 'erin', tx: 12, ty: 4, name: 'ERIN', sprite: 'erin', spriteH: 82, dance: true, danceSpeed: 5.0, danceAmp: 2.2, swayAmp: 0.05, noteColor: '200, 120, 255',
+        lines: [
+          "Hi! I'm Erin. Sed One's wife, and yes, I'm that person at the front of every show. Best seat in the house is right here.",
+          "I've been going to local shows for as long as I can remember. Basements, back rooms, porches, you name it. If somebody's playing, I'm probably there.",
+          "Watching Sed on the mic never gets old. He still gets that grin when the room locks in with him.",
+          "This town runs on people who show up. Buy the record, hit the merch table, tell a friend. It all adds up.",
+          "Reggae and EDM in the same set? Kanga makes it work. I came for the first song and I'm still here for the last one.",
+          "Kendra has been so good to the scene. A stage, a hot oven, and the door open to everybody. That's rare.",
+          "Okay, go grab a slice, then come stand by me. You can't hear the bass properly from the back.",
         ] },
     ],
     keeper: { x: 3, y: 2, name: 'KENDRA', shirt: '#c8302a', skin: '#d9a47c',
@@ -60641,7 +60660,7 @@ function drawKeeper(k) {
 // anchored to the tile's floor line — no procedural fallback, since there's
 // no simple shape that stands in for this art; it just waits for the image
 // to finish loading.
-const SHOP_NPC_IMAGES = { kanga: kangaImg, truth: truthImg, bill: billImg, rza: rzaImg, gza: gzaImg, zach: zachImg, humble: humbleImg, hicks: hicksImg, mavstar: mavstarImg, boxguts: boxgutsImg, trav: travImg, sinnn: sinnnImg, bigrye: bigRyeImg, emma: emmaImg, esk: esKImg, krishna: krishnaImg, sk1: keeperImgs['SK1'], arkaiik: arkaiikImg, ghost: ghostImg, hagen: hagenImg, precisemc: preciseMcImg, wish: wishImg, sedone: sedOneImg, irhymes: iRhymesImg, oldgold: oldGoldImg, misterburns: misterBurnsImg, noah: noahImg, laura: lauraImg, xav: xavImg };
+const SHOP_NPC_IMAGES = { kanga: kangaImg, truth: truthImg, bill: billImg, rza: rzaImg, gza: gzaImg, zach: zachImg, humble: humbleImg, hicks: hicksImg, mavstar: mavstarImg, boxguts: boxgutsImg, trav: travImg, sinnn: sinnnImg, bigrye: bigRyeImg, emma: emmaImg, esk: esKImg, krishna: krishnaImg, sk1: keeperImgs['SK1'], arkaiik: arkaiikImg, ghost: ghostImg, hagen: hagenImg, precisemc: preciseMcImg, wish: wishImg, sedone: sedOneImg, irhymes: iRhymesImg, erin: erinImg, oldgold: oldGoldImg, misterburns: misterBurnsImg, noah: noahImg, laura: lauraImg, xav: xavImg };
 
 function drawShopImageNpcs(map) {
   if (!map.npcs) return;
