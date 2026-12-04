@@ -14626,6 +14626,19 @@ lukeImg.src = 'assets/luke.png';
 // roaming npc, so he doesn't need an entry in SHOP_NPC_IMAGES. Sprite is assets/sarducci.png.
 const sarducciImg = new Image();
 sarducciImg.src = 'assets/sarducci.png';
+// KNAYTE -- co-owner and the keeper of BUCH SPIELER RECORDS, the independent record store on MONTPELIER's Main Street (Level 5).
+// He and XAV own the shop, and they're big-time supporters of independent music in Vermont and beyond. Pixel-art sprite:
+// messy dark-brown hair swept over one eye, a mustache and stubble, a black tee that reads SPRINGSTEEN / E STREET BAND, tattooed
+// forearms, blue jeans and black-and-white high-tops. Drawn as a shop keeper (see keeperImgs.KNAYTE below), not a roaming npc,
+// so he doesn't need an entry in SHOP_NPC_IMAGES. Sprite is assets/knayte.png.
+const knayteImg = new Image();
+knayteImg.src = 'assets/knayte.png';
+
+// XAV -- co-owner of BUCH SPIELER RECORDS (MONTPELIER, Level 5), standing beside KNAYTE at the counter. Pixel-art sprite: black
+// snapback cap, a full dark beard and a big grin, a light-wash denim jacket over a gray hoodie and tee, blue jeans and
+// black-and-cream sneakers. Same pre-drawn shop-npc treatment as LAURA (see SHOP_NPC_IMAGES below). Sprite is assets/xav.png.
+const xavImg = new Image();
+xavImg.src = 'assets/xav.png';
 
 // THE AZTEXT -- the VT hip hop duo and local legends, rocking the stage at THE
 // MONKEY HOUSE in WINOOSKI (Level 4). PRO (aka "Pro Knows Music") is on the left
@@ -18775,6 +18788,8 @@ const shops = {
   // (1,4)(1,6)(12,4)(12,6): three are junk (bsSeed 0-2) and one holds Montpelier Record 2 (`record: 'montBass'`);
   // shuffleRecordCrates() moves it between the four each new game. (The exterior holds Record 1, montDrums.) Clear of the
   // door (6,9) and the spawn (6.5,7.5).
+  // KNAYTE (sprite assets/knayte.png -- see keeperImgs.KNAYTE) and XAV (an npc, assets/xav.png -- see `npcs` below) are the two
+  // owners, standing side by side behind the counter.
   buchspieler: makeShop('buchspieler', {
     world: 'montpelier',
     floor: '#a07a4e', plank: '#8c6a40', wallColor: '#d9c9a0',
@@ -18783,11 +18798,13 @@ const shops = {
       [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [12, 1],
       [2, 5], [3, 5], [9, 5], [10, 5], [3, 8], [4, 8], [10, 7], [11, 7],
     ],
-    keeper: { name: 'THE CLERK', shirt: '#f2c81c', skin: '#e2b48c',
-      foundLine: 'Montpelier Record 2?! That one has been buried in the crates since before I started working here. Take it. It is a deep one -- let the bass carry you.',
+    keeper: { name: 'KNAYTE', shirt: '#1d1d22', skin: '#e2b48c',
+      foundLine: "Montpelier Record 2?! That one has been buried in these crates since before Xav and I took over. Take it. It is a deep one -- let the bass carry you.",
       lines: [
-        'Welcome to Buch Spieler Records. New, used, and everything in between. Dig as long as you like.',
-        'Since 1973. That is what the sign says, and the sign is not lying. We have outlasted a few formats and a lot of trends.',
+        "Welcome to Buch Spieler Records. I'm Knayte. That's Xav down the counter. Between the two of us, we own the place. New, used, and everything in between. Dig as long as you like.",
+        'Since 1973. That is what the sign says, and the sign is not lying. We have outlasted a few formats and a lot of trends. Xav and I just try to be good caretakers.',
+        "Independent music is the whole reason we do this. Vermont has more bands per square mile than anywhere I know, and most of them press their own stuff. We stock it first.",
+        "And not just Vermont. Small labels and DIY pressings from all over -- if the people who made it love it, we want it on the wall.",
         'Light wood racks are the browsers, left and right. The white crates down by the door are all 45s. The 45s are where the good stuff hides.',
         'Look up. The stained glass was here before most of these records were, and it pulls its weight every single morning.',
         'The tees are on the rack. They are soft. No, they do not run small.',
@@ -18795,7 +18812,28 @@ const shops = {
         'Four crates along the walls, mostly local stuff. One of them has something buried in it that has been waiting a long time for the right digger. I will not say which. Keep digging.',
         'See the glowing piano roll floating out on the floor? That is the RI-COMPOSER. Lay down a few tracks, hit play, and write your own record.',
         'And the glowing target on the other side of the aisle? That is RICO\'S ARSENAL. Nine little games that test your ears, your eyes and your timing, plus Beat Lab if you would rather build a track. Works with the power off, too.',
+        "If you are in a band, bring us a copy. Tapes, CD-Rs, hand-folded sleeves, all welcome. Somebody out there is going to flip it over and say, who is this?",
       ] },
+    // XAV -- the other half of the ownership, working the counter beside Knayte at (8,2), behind the counter's east end (counter = row
+    // 3 cols 4-9). (8,2) is open floor behind the counter, clear of the clerk spot (6,2), RI-COMPOSER (7,5), RICO'S ARSENAL (5,5)
+    // and every dig crate. `barTiles` makes the two counter tiles in front of him, (8,3) and (9,3), answer to Xav instead of Knayte
+    // (see facingTarget()): stand at (8,4) or (9,4) facing up, or at (10,3) facing left. Knayte keeps (4,3)..(7,3) -- the tiles right
+    // in front of him. Same full pre-drawn image treatment as the other shop npcs -- see SHOP_NPC_IMAGES/drawShopImageNpcs.
+    npcs: [
+      { id: 'xav', tx: 8, ty: 2, name: 'XAV', sprite: 'xav', spriteH: 80, barTiles: [[8, 3], [9, 3]],
+        lines: [
+          "Hey, welcome in! I'm Xav. Knayte and I own the shop. I'm the one who talks bands into leaving a few copies on consignment. He's the one who actually does the math.",
+          "We figured out a long time ago that a record store is really a community center that happens to sell vinyl.",
+          "Local first, always. A band plays down the block on Friday, there's a stack of their record by the register on Saturday.",
+          "Vermont and beyond. We'll put a band from around the corner next to a label from the other side of the world. Good music does not check a zip code.",
+          "Somebody always walks in for one record and walks out with six. Nobody has ever complained. Okay, their wallets have.",
+          "Independent music only survives when people show up. Buy the tape, wear the tee, tell a friend. That's the whole business plan.",
+          "Dig the white 45 crates by the door first. People skip them because they're small. People are wrong.",
+          "RI-COMPOSER and RICO'S ARSENAL are out on the floor. Make a beat, then go test your ears. Both work with the power off, which is more than I can say for my phone.",
+          "Four crates along the walls, and one of them is hiding something good. Knayte made me promise not to say which. I'm a man of my word. Mostly.",
+          "Charlie-O's is right next door, just east. Louder than us, but they love a record store as much as we do.",
+        ] },
+    ],
     // RI-COMPOSER, tile (7,5): open floorboards in the middle of the shop floor, between the two record browsers
     // ((2,5)(3,5) and (9,5)(10,5)) and below the counter (row 3, cols 4-9); clear of the clerk (6,2), the dig crates, the
     // 45s crates, the tee rack, the spawn (6.5,7.5) and the door (6,9); every neighbouring tile is walkable and the aisle
@@ -42430,7 +42468,7 @@ function drawBookstoreInterior(time) {
 // counter, pendant lamps and string lights, a framed poster collage, light wood record browsers with red-trimmed fronts,
 // white crates of 45s, and a rack of band tees. Static art is painted once into a cached canvas by
 // paintBuchSpielerInterior(); drawBuchSpielerInterior() blits it, then animates the turntable, pendant glow and string lights.
-// Tile map (14x10, TILE = 32): back-wall row 1 is solid; counter = row 3 cols 4-9 with the CLERK at (6,2); browsers
+// Tile map (14x10, TILE = 32): back-wall row 1 is solid; counter = row 3 cols 4-9 with KNAYTE at (6,2) and XAV at (8,2); browsers
 // (2,5)(3,5) + (9,5)(10,5); 45s crates (3,8)(4,8); tee rack (10,7)(11,7); dig crates on the default spots (1,4)(1,6)(12,4)(12,6).
 // Exit = (6,9).
 function paintBuchSpielerInterior(c) {
@@ -60411,6 +60449,8 @@ keeperImgs.KENDRA = kendraImg;
 keeperImgs.LUKE = lukeImg;
 // SARDUCCI'S' keeper, MR. SARDUCCI -- same idea as LUKE above (art declared up with the other pre-drawn characters).
 keeperImgs['MR. SARDUCCI'] = sarducciImg;
+// BUCH SPIELER RECORDS' keeper, KNAYTE -- same idea as MR. SARDUCCI above (art declared up with the other pre-drawn characters).
+keeperImgs.KNAYTE = knayteImg;
 // THE VERMONT STATE HOUSE's keeper, THE OLD STATESMAN -- same idea as WES above. His sprite is
 // assets/bernie.png (the same file hangs in the portrait frame inside the State House); a second Image
 // is declared here so this registration doesn't depend on declaration order. Cached by the browser, so
@@ -60601,7 +60641,7 @@ function drawKeeper(k) {
 // anchored to the tile's floor line — no procedural fallback, since there's
 // no simple shape that stands in for this art; it just waits for the image
 // to finish loading.
-const SHOP_NPC_IMAGES = { kanga: kangaImg, truth: truthImg, bill: billImg, rza: rzaImg, gza: gzaImg, zach: zachImg, humble: humbleImg, hicks: hicksImg, mavstar: mavstarImg, boxguts: boxgutsImg, trav: travImg, sinnn: sinnnImg, bigrye: bigRyeImg, emma: emmaImg, esk: esKImg, krishna: krishnaImg, sk1: keeperImgs['SK1'], arkaiik: arkaiikImg, ghost: ghostImg, hagen: hagenImg, precisemc: preciseMcImg, wish: wishImg, sedone: sedOneImg, irhymes: iRhymesImg, oldgold: oldGoldImg, misterburns: misterBurnsImg, noah: noahImg, laura: lauraImg };
+const SHOP_NPC_IMAGES = { kanga: kangaImg, truth: truthImg, bill: billImg, rza: rzaImg, gza: gzaImg, zach: zachImg, humble: humbleImg, hicks: hicksImg, mavstar: mavstarImg, boxguts: boxgutsImg, trav: travImg, sinnn: sinnnImg, bigrye: bigRyeImg, emma: emmaImg, esk: esKImg, krishna: krishnaImg, sk1: keeperImgs['SK1'], arkaiik: arkaiikImg, ghost: ghostImg, hagen: hagenImg, precisemc: preciseMcImg, wish: wishImg, sedone: sedOneImg, irhymes: iRhymesImg, oldgold: oldGoldImg, misterburns: misterBurnsImg, noah: noahImg, laura: lauraImg, xav: xavImg };
 
 function drawShopImageNpcs(map) {
   if (!map.npcs) return;
