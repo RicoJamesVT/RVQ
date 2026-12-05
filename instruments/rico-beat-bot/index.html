@@ -769,6 +769,27 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && isPlaying) stop();
   });
+
+  /* RVQ share hook: lets the game read / write this beat so players can share and remix it.
+     Used by installRVQShare() in game.js. Harmless when the page is opened on its own. */
+  window.__rvq = {
+    get: function () { return JSON.stringify({ pattern: pattern, bpm: bpm, hype: hype }); },
+    set: function (json) {
+      var d = JSON.parse(json);
+      if (isPlaying) stop();
+      var p = emptyPattern();
+      TRACKS.forEach(function (t) {
+        for (var s = 0; s < STEPS; s++) p[t.id][s] = !!(d.pattern && d.pattern[t.id] && d.pattern[t.id][s]);
+      });
+      pattern = p;
+      bpm = Number(d.bpm) || 92;
+      bpmRange.value = String(bpm);
+      bpmNum.textContent = String(bpm);
+      hype = !!d.hype;
+      renderAllSteps();
+      renderHypeBtn();
+    }
+  };
 }());
 </script>
 <script src="../../lib/gamepad-bridge.js"></script>
