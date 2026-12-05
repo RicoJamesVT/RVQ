@@ -776,6 +776,21 @@ function startUp(){
 splash.addEventListener('click',startUp);
 splash.addEventListener('touchend',e=>{e.preventDefault();startUp()});
 window.addEventListener('keydown',()=>startUp(),{once:true});
+/* RVQ share hook: lets the game read / write this loop so players can share and remix it.
+   Used by installRVQShare() in game.js. Harmless when the page is opened on its own. */
+window.__rvq={
+  get:function(){var live=(rs==='play'||rs==='dub')&&loop.ev.length>0&&loop.len>0;
+    return JSON.stringify({style:styleKey,bpm:bpm,mode:gMode,len:live?loop.len:0,
+      ev:live?loop.ev.map(function(e){return{t:e.t,i:e.inst,v:e.v,x:e.x||{}}}):[]})},
+  set:function(json){var d=JSON.parse(json);ensureAudio();if(!ctx)return;
+    if(STY[d.style])styleKey=d.style;
+    setBpm(d.bpm);
+    if(d.ev&&d.ev.length&&d.len>0){
+      loop.ev=d.ev.map(function(e){return{t:e.t,inst:e.i,v:e.v,x:e.x||{}}}).sort(function(a,b){return a.t-b.t});
+      loop.len=d.len;loopStart=ctx.currentTime+.05;loopIdx=0;rs='play';
+    }else{rs='idle';loop.ev=[];loop.len=0}
+    recUI();setMode(d.mode|0)}
+};
 window.__sk={get level(){if(!analyser)return 0;analyser.getByteFrequencyData(freqData);let s=0;for(const v of freqData)s+=v;return s/freqData.length},Z,INST,play,hitZone,setMode,get ctx(){return ctx},get state(){return{energy,funk,rs,gMode,loopLen:loop.len,loopN:loop.ev.length,parts:parts.length}},layout};
 })();
 </script>
