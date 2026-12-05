@@ -134,4 +134,18 @@ function draw(t){
   g.fillStyle=LS==='play'?'#ffd400':'#ff2d55';g.fillRect(0,H-8,W*ph,8)}
  requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
+
+/* RVQ share hook: lets the game read / write this loop so players can share and remix it.
+   Used by installRVQShare() in game.js. Harmless when the page is opened on its own. */
+window.__rvq={
+ get:function(){var live=(LS==='play'||LS==='dub')&&ev.length>0;
+  return JSON.stringify({mode:mode,bpm:+$('bpm').value,drums:drumsOn,auto:autoOn,bars:bars,cur:cur,L:live?L:0,ev:live?ev:[]})},
+ set:function(json){var d=JSON.parse(json);ensure();
+  mode=d.mode==='ska'?'ska':'punk';var mb=$('mode');mb.textContent='MODE: '+mode.toUpperCase();mb.classList.toggle('on',mode==='ska');
+  $('bpm').value=d.bpm;$('bpmv').textContent=$('bpm').value;
+  drumsOn=!!d.drums;autoOn=!!d.auto;
+  [['drums','DRUMS',drumsOn],['auto','AUTO',autoOn]].forEach(function(a){var b=$(a[0]);b.classList.toggle('on',a[2]);b.textContent=a[1]+': '+(a[2]?'ON':'OFF')});
+  bars=d.bars;setChord(d.cur);
+  if(d.ev&&d.ev.length&&d.L>0){ev=d.ev;L=d.L;LT=ac.currentTime;LN=ac.currentTime;LS='play'}else{LS='idle';ev=[]}
+  ui();runClock()}};
 })();
