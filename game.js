@@ -63513,6 +63513,90 @@ function installRVQShare(env) {
       set: (w, d) => putJSON(w, `function(d){state.cutoffPct=d.c;state.resPct=d.r;state.drivePct=d.d;state.mixPct=d.m;state.type=d.t;updateUI();apply()}`, d),
       summary: (d) => d.t.replace('pass', ' pass') + ' \u00b7 cutoff ' + (Math.round(20 * Math.pow(1000, d.c)) >= 1000 ? (Math.round(20 * Math.pow(1000, d.c) / 100) / 10) + 'kHz' : Math.round(20 * Math.pow(1000, d.c)) + 'Hz') + ' \u00b7 res ' + Math.round(d.r * 100) + '%',
     },
+
+    // ---- Santos' Drum Kit, Bayou Break Station, Rico's Mini DAW (also via a window.__rvq hook in each instrument) ----
+    {
+      state: 'labApp', sub: 'santosDrumKit', id: 'santoskit', label: "SANTOS' DRUM KIT",
+      get: (w) => JSON.parse(w.__rvq.get()),
+      validate(d) {
+        if (!d || typeof d !== 'object') return null;
+        const KINDS = ['kick', 'snare', 'tom1', 'tom2', 'floor', 'hat', 'hatO', 'crash1', 'crash2', 'ride', 'china', 'cowbell', 'tambo', 'honk', 'squeak',
+          'wood', 'conga', 'scratch', 'airhorn', 'laser', 'bass', 'comp', 'keys', 'stab', 'chime', 'mic'];
+        const len = Number(d.len);
+        const live = Number.isFinite(len) && len > 0 && len <= 60 && Array.isArray(d.ev) && d.ev.length > 0;
+        const ev = [];
+        if (live) {
+          if (d.ev.length > 600) return null;
+          for (const e of d.ev) {
+            if (!e || typeof e !== 'object' || KINDS.indexOf(e.i) < 0) return null;
+            const t = Number(e.t);
+            if (!Number.isFinite(t)) return null;
+            const x = {}, rx = e.x && typeof e.x === 'object' ? e.x : {};
+            if (rx.bell) x.bell = true;
+            if (rx.rim) x.rim = true;
+            if (rx.slap) x.slap = true;
+            if (rx.dur != null) x.dur = Math.round(Math.min(2, Math.max(0.01, Number(rx.dur) || 0.3)) * 1000) / 1000;
+            if (rx.f != null) x.f = Math.round(Math.min(2000, Math.max(20, Number(rx.f) || 82)) * 100) / 100;
+            if (rx.idx != null) x.idx = int(rx.idx, 0, 12, 0);
+            ev.push({ t: Math.round(Math.min(len, Math.max(0, t)) * 1000) / 1000, i: e.i, v: Math.round(Math.min(1, Math.max(0, Number(e.v) || 0)) * 100) / 100, x });
+          }
+        }
+        return { style: oneOf(d.style, ['funk', 'disco', 'hiphop', 'latin'], 'funk'), bpm: int(d.bpm, 60, 160, 100), mode: int(d.mode, 0, 2, 0),
+          len: live ? Math.round(len * 1000) / 1000 : 0, ev };
+      },
+      set: (w, d) => w.__rvq.set(JSON.stringify(d)),
+      summary: (d) => d.style.toUpperCase() + ' \u00b7 ' + d.bpm + ' BPM \u00b7 ' + (d.ev.length ? d.ev.length + '-hit loop' : 'no loop'),
+    },
+    {
+      state: 'bayouBreakApp', id: 'bayoubreak', label: 'BAYOU BREAK STATION',
+      get: (w) => JSON.parse(w.__rvq.get()),
+      validate(d) {
+        if (!d || typeof d !== 'object' || !d.synth || typeof d.synth !== 'object' || !Array.isArray(d.pads) || d.pads.length !== 8) return null;
+        const sliceCount = oneOf(Number(d.sliceCount), [4, 8, 16, 32], 8);
+        const rev = [];
+        for (let i = 0; i < sliceCount; i++) rev.push(!!(Array.isArray(d.rev) && d.rev[i]));
+        const f1 = (v, lo, hi, def) => { v = Number(v); return Number.isFinite(v) ? Math.round(Math.min(hi, Math.max(lo, v)) * 10) / 10 : def; };
+        let brk = null;
+        if (d.brk && typeof d.brk === 'object' && Array.isArray(d.brk.ev) && d.brk.ev.length) {
+          const loopLen = Number(d.brk.loopLen);
+          if (!Number.isFinite(loopLen) || loopLen < 1 || loopLen > 20 || d.brk.ev.length > 300) return null;
+          const ev = [];
+          for (const e of d.brk.ev) {
+            if (!e || typeof e !== 'object') return null;
+            const time = Number(e.time);
+            if (!Number.isFinite(time)) return null;
+            ev.push({ pad: int(e.pad, 0, 7, 0), time: Math.round(Math.min(loopLen, Math.max(0, time)) * 10000) / 10000, pitch: int(e.pitch, -12, 12, 0) });
+          }
+          brk = { loopLen: Math.round(loopLen * 1000) / 1000, ev };
+        }
+        return { tempo: int(d.tempo, 70, 130, 93), sliceCount, rev,
+          pads: d.pads.map((p) => ({ pitch: int(p && p.pitch, -12, 12, 0), dust: !!(p && p.dust) })),
+          synth: { wave: oneOf(d.synth.wave, ['sawtooth', 'square'], 'sawtooth'), cutoff: int(d.synth.cutoff, 150, 4000, 900), reso: f1(d.synth.reso, 0.1, 18, 4),
+            wobble: int(d.synth.wobble, 0, 100, 35), crush: int(d.synth.crush, 0, 100, 0), decay: int(d.synth.decay, 5, 200, 60) },
+          brk };
+      },
+      set: (w, d) => w.__rvq.set(JSON.stringify(d)),
+      summary: (d) => (d.brk ? d.brk.ev.length + '-hit break' : 'no break') + ' \u00b7 ' + d.tempo + ' BPM \u00b7 ' + d.sliceCount + ' slices \u00b7 ' + (d.synth.wave === 'square' ? 'square' : 'saw') + ' synth',
+    },
+    {
+      state: 'ricoDawApp', id: 'ricodaw', label: "RICO'S MINI DAW",
+      get: (w) => JSON.parse(w.__rvq.get()),
+      validate(d) {
+        if (!d || typeof d !== 'object' || !Array.isArray(d.tracks) || d.tracks.length !== 4) return null;
+        const tracks = [];
+        for (const t of d.tracks) {
+          if (!t || typeof t !== 'object') return null;
+          const patterns = bitRows(t.patterns, 4, 16);
+          if (!patterns) return null;
+          const sc = t.activeScene;
+          tracks.push({ mute: !!t.mute, volume: Math.round(Math.min(1, Math.max(0, Number(t.volume) || 0)) * 100) / 100,
+            activeScene: sc === null || sc === undefined ? null : int(sc, 0, 3, 0), patterns });
+        }
+        return { bpm: int(d.bpm, 60, 220, 120), tracks };
+      },
+      set: (w, d) => w.__rvq.set(JSON.stringify(d)),
+      summary: (d) => d.bpm + ' BPM \u00b7 ' + d.tracks.reduce((a, t) => a + t.patterns.reduce((b, r) => b + r.reduce((c, x) => c + x, 0), 0), 0) + ' steps across 4 tracks',
+    },
   ];
   const byId = {}, byKey = {};
   ADAPTERS.forEach((a) => { byId[a.id] = a; byKey[a.state + (a.sub ? ':' + a.sub : '')] = a; });
@@ -63910,6 +63994,8 @@ installRVQShare({
     beatBotApp:      { overlay: () => beatBotOverlayEl,      frame: () => beatBotOverlayFrame },
     organApp:        { overlay: () => organOverlayEl,        frame: () => organOverlayFrame },
     filterLabApp:    { overlay: () => filterLabOverlayEl,    frame: () => filterLabOverlayFrame },
+    bayouBreakApp:   { overlay: () => bayouBreakOverlayEl,   frame: () => bayouBreakOverlayFrame },
+    ricoDawApp:      { overlay: () => ricoDawOverlayEl,      frame: () => ricoDawOverlayFrame },
     // Rico's Lab and Santos' Stu share one overlay; activeLabApp says which instrument is loaded in it.
     labApp:          { overlay: () => labOverlayEl,          frame: () => labOverlayFrame, key: () => activeLabApp },
   },
