@@ -21917,12 +21917,13 @@ function createTouchControls() {
     ['YERBA', () => toggleTea(),        () => player.holdingTea],
     ['TAG',   () => placeGraffitiTag(), () => false],
     ['CRATE', () => openCrate(),        () => false],
+    ['SONGS', () => { if (window.RVQShare) window.RVQShare.openSongs(); }, () => false],
     ['SAVE',  () => saveGame(true),     () => false],
     ['NEW',   () => { openDigChoice(); },       () => false],
   ];
   extras.forEach(([label, action, isOn]) => {
     const btn = document.createElement('div');
-    btn.className = 'tc-btn' + ((label === 'SAVE' || label === 'NEW' || label === 'CRATE') ? ' tc-important' : '');
+    btn.className = 'tc-btn' + ((label === 'SAVE' || label === 'NEW' || label === 'CRATE' || label === 'SONGS') ? ' tc-important' : '');
     btn.textContent = label;
     bindTap(btn, () => {
       action();
@@ -63315,6 +63316,604 @@ function drawWinookiMix(time) {
 }
 
 requestAnimationFrame(frame);
+
+// ---------------------------------------------------------------- SHARE YOUR CREATIONS (step 1)
+// Every instrument can turn what the player made into a small "creation card" (plain data -- never audio):
+//   { v:1, app:'songmaker', name:'Dusty Maple Groove', data:{...}, id:'k3j9x2ab', from:null|id, t:<ms> }
+// A card becomes a share CODE ("RVQ1.<deflated base64url>") or a share LINK (<game url>#rvq=<code>), can be saved to
+// MY SONGS (localStorage), and can be loaded back into the same instrument to REMIX it. Nothing here touches a network:
+// step 2 (the community feed) will upload/download these very same cards.
+//
+// Instruments are not edited. Each one gets an ADAPTER (below) that reads/writes the instrument's own state through its
+// iframe's window (same-origin srcdoc iframe => window.eval sees the instrument's top-level let/const). A SHARE button is
+// added to the instrument overlay's top bar next to the BACK button. Everything arriving from outside (a pasted code, a
+// link, localStorage) is treated as untrusted: every adapter has a strict validate() that rebuilds the data from scratch.
+//
+// env (supplied by game.js): getState() -> current game state string; apps: { <stateName>: { overlay(), frame() } };
+// reclaimFocus(frame) optional.
+function installRVQShare(env) {
+  'use strict';
+  const LS_KEY = 'rvq_creations_v1';
+  const MAX_SAVED = 60;
+  const MAX_CODE = 120000;      // longest code/link we will even try to decode
+  const MAX_JSON = 200000;      // longest decoded JSON we accept
+  const NAME_MAX = 28;
+  const GAME_URL = () => location.origin + location.pathname;
+
+  // ------------------------------------------------------------ tiny helpers
+  const int = (v, lo, hi, d) => { v = Math.round(Number(v)); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+  const oneOf = (v, list, d) => (list.indexOf(v) >= 0 ? v : d);
+  const bitRows = (rows, nr, nc) => {
+    if (!Array.isArray(rows) || rows.length !== nr) return null;
+    const out = [];
+    for (const r of rows) {
+      if (!Array.isArray(r) || r.length !== nc) return null;
+      out.push(r.map((x) => (x ? 1 : 0)));
+    }
+    return out;
+  };
+  const cleanName = (s) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>`]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+  const rid = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+  const okId = (s) => (typeof s === 'string' && /^[a-z0-9]{6,12}$/.test(s) ? s : null);
+
+  const ADJ = ['Dusty', 'Maple', 'Sugarhouse', 'Mud Season', 'Covered Bridge', 'Green Mountain', 'Basement', 'Midnight', 'Sticky', 'Frosty',
+    'Crooked', 'Velvet', 'Rusty', 'Sleepy', 'Neon', 'Chunky', 'Warm', 'Lazy', 'Electric', 'Wobbly', 'Cosmic', 'Back Alley'];
+  const NOUN = ['Groove', 'Breakbeat', 'Loop', 'Jam', 'Session', 'Cut', 'Bounce', 'Shuffle', 'Stomp', 'Lullaby', 'Anthem', 'Sizzle',
+    'Slide', 'Swing', 'Ritual', 'Boogie', 'Fanfare', 'Sunrise'];
+  const genName = () => cleanName(ADJ[Math.floor(Math.random() * ADJ.length)] + ' ' + NOUN[Math.floor(Math.random() * NOUN.length)]);
+
+  // ------------------------------------------------------------ adapters
+  // Each adapter: state (game state name), id (stable card id -- NEVER rename once shipped), label,
+  // get(win) -> data, validate(raw) -> clean data | null, set(win, clean), summary(data) -> short text.
+  const ev = (w, code) => w.eval(code);
+  const getJSON = (w, expr) => JSON.parse(ev(w, 'JSON.stringify(' + expr + ')'));
+  const putJSON = (w, fn, data) => ev(w, '(' + fn + ')(' + JSON.stringify(data) + ')');
+
+  const ADAPTERS = [
+    {
+      state: 'songMakerApp', id: 'songmaker', label: 'SONG MAKER',
+      get: (w) => getJSON(w, '{n:S.n,on:S.on,bpm:+$("#bpm").value,sc:sc,inst:inst}'),
+      validate(d) {
+        if (!d || typeof d !== 'object') return null;
+        const n = oneOf(Number(d.n), [8, 16, 32], 0);
+        if (!n) return null;
+        const on = bitRows(d.on, 11, n);
+        if (!on) return null;
+        return { n, on, bpm: int(d.bpm, 60, 200, 110), sc: oneOf(d.sc, ['major', 'pent', 'minor', 'blues'], 'major'),
+          inst: oneOf(d.inst, ['piano', 'synth', 'marimba', 'bell', 'organ', 'chip'], 'piano') };
+      },
+      set: (w, d) => putJSON(w, `function(d){
+        if(S.playing)S.stop();var p=document.querySelector('#play');if(p){p.classList.remove('on');p.textContent='\\u25B6 Play'}
+        sc=d.sc;inst=d.inst;$('#sc').value=sc;$('#ins').value=inst;$('#bpm').value=d.bpm;$('#len').value=String(d.n);
+        S.setN(d.n);S.on=d.on}`, d),
+      summary: (d) => d.bpm + ' BPM \u00b7 ' + d.sc + ' \u00b7 ' + d.inst + ' \u00b7 ' + d.n + ' steps',
+    },
+    {
+      state: 'drumMachineApp', id: 'drummachine', label: 'DRUM MACHINE',
+      get: (w) => getJSON(w, '{t:T.map(function(x){return{p:x.p,s:x.s,v:x.v}}),bpm:bpm,swing:Math.round(swing*100)}'),
+      validate(d) {
+        if (!d || typeof d !== 'object' || !Array.isArray(d.t) || d.t.length !== 4) return null;
+        const t = [];
+        for (const x of d.t) {
+          if (!x || typeof x !== 'object') return null;
+          const s = bitRows([x.s], 1, 16);
+          if (!s) return null;
+          t.push({ p: int(x.p, 0, 519, 0), s: s[0], v: Math.round(Math.min(1, Math.max(0, Number(x.v) || 0)) * 100) / 100 });
+        }
+        return { t, bpm: int(d.bpm, 60, 180, 104), swing: int(d.swing, 0, 100, 0) };
+      },
+      set: (w, d) => putJSON(w, `function(d){
+        if(playing)toggle();
+        d.t.forEach(function(x,i){T[i].p=x.p;T[i].s=x.s.slice();T[i].v=x.v});
+        bpm=d.bpm;swing=d.swing/100;$("#bpm").value=d.bpm;$("#bpmv").textContent=d.bpm;
+        $("#swing").value=d.swing;$("#swv").textContent=d.swing+"%";sel=0;build()}`, d),
+      summary: (d) => d.bpm + ' BPM \u00b7 swing ' + d.swing + '% \u00b7 ' + d.t.reduce((a, x) => a + x.s.reduce((b, c) => b + c, 0), 0) + ' hits',
+    },
+    {
+      state: 'chordsApp', id: 'chords', label: 'CHORDS',
+      get: (w) => getJSON(w, '{key:key,mode:mode,strum:strum,prog:prog,bpm:+$("#bpm").value}'),
+      validate(d) {
+        if (!d || typeof d !== 'object' || !Array.isArray(d.prog) || d.prog.length > 8) return null;
+        const prog = d.prog.map((x) => int(x, 0, 6, 0));
+        return { key: int(d.key, 0, 11, 0), mode: oneOf(d.mode, ['major', 'minor'], 'major'), strum: !!d.strum, prog, bpm: int(d.bpm, 50, 160, 90) };
+      },
+      set: (w, d) => putJSON(w, `function(d){
+        playing=false;clearTimeout(tm);var l=$('#lp');if(l){l.classList.remove('on');l.textContent='\\u25B6 Play loop'}
+        key=d.key;mode=d.mode;strum=d.strum;prog=d.prog.slice();rec=false;
+        $('#key').value=String(key);$('#mode').value=mode;$('#bpm').value=d.bpm;
+        var s=$('#strum');if(s)s.classList.toggle('on',strum);var r=$('#rec');if(r)r.classList.remove('on');
+        pads();slots()}`, d),
+      summary: (d) => d.bpm + ' BPM \u00b7 ' + d.mode + ' \u00b7 ' + d.prog.length + ' chords',
+    },
+    {
+      state: 'arpeggiosApp', id: 'arpeggios', label: 'ARPEGGIOS',
+      get: (w) => getJSON(w, '{key:key,bars:bars,inst:inst,pat:+$("#pat").value,on:S.on,bpm:+$("#bpm").value}'),
+      validate(d) {
+        if (!d || typeof d !== 'object' || !Array.isArray(d.bars) || d.bars.length !== 4) return null;
+        const on = bitRows(d.on, 6, 16);
+        if (!on) return null;
+        return { key: int(d.key, 0, 11, 0), bars: d.bars.map((x) => int(x, 0, 6, 0)), inst: oneOf(d.inst, ['marimba', 'piano', 'synth', 'bell'], 'marimba'),
+          pat: int(d.pat, 0, 5, 0), on, bpm: int(d.bpm, 50, 160, 90) };
+      },
+      set: (w, d) => putJSON(w, `function(d){
+        if(S.playing)S.stop();var p=$('#play');if(p){p.classList.remove('on');p.textContent='\\u25B6 Play'}
+        key=d.key;bars=d.bars.slice();inst=d.inst;$('#key').value=String(key);$('#ins').value=inst;$('#pat').value=String(d.pat);$('#bpm').value=d.bpm;
+        document.querySelectorAll('#chs select').forEach(function(s){s.value=String(bars[+s.dataset.b])});S.on=d.on}`, d),
+      summary: (d) => d.bpm + ' BPM \u00b7 ' + d.inst + ' \u00b7 pattern ' + (d.pat + 1),
+    },
+
+    // ---- instruments that live in their own files under instruments/ ----
+    // Rico's Beat Bot and Santos' Skank Riot keep their state inside a closure, so each got a tiny window.__rvq hook
+    // (get/set, JSON strings in and out). The organ and the filter lab are plain scripts, read with eval like the above.
+    {
+      state: 'beatBotApp', id: 'beatbot', label: "BEAT BOT",
+      get: (w) => JSON.parse(w.__rvq.get()),
+      validate(d) {
+        if (!d || typeof d !== 'object' || !d.pattern || typeof d.pattern !== 'object') return null;
+        const pattern = {};
+        for (const k of ['kick', 'snare', 'hat', 'eight08']) {
+          const r = bitRows([d.pattern[k]], 1, 16);
+          if (!r) return null;
+          pattern[k] = r[0];
+        }
+        return { pattern, bpm: int(d.bpm, 60, 180, 92), hype: !!d.hype };
+      },
+      set: (w, d) => w.__rvq.set(JSON.stringify(d)),
+      summary: (d) => d.bpm + ' BPM \u00b7 ' + Object.keys(d.pattern).reduce((a, k) => a + d.pattern[k].reduce((b, c) => b + c, 0), 0) + ' hits' + (d.hype ? ' \u00b7 HYPE' : ''),
+    },
+    {
+      state: 'labApp', sub: 'skankRiot', id: 'skankriot', label: 'SKANK RIOT',
+      get: (w) => JSON.parse(w.__rvq.get()),
+      validate(d) {
+        if (!d || typeof d !== 'object') return null;
+        const L = Number(d.L);
+        const live = Number.isFinite(L) && L > 0 && L <= 60 && Array.isArray(d.ev) && d.ev.length > 0;
+        const ev = [];
+        if (live) {
+          if (d.ev.length > 600) return null;
+          for (const e of d.ev) {
+            if (!e || typeof e !== 'object') return null;
+            const t = Number(e.t);
+            if (!Number.isFinite(t)) return null;
+            const o = { k: e.k === 'o' ? 'o' : 's', vel: Math.round(Math.min(1, Math.max(0, Number(e.vel) || 0)) * 100) / 100,
+              ch: int(e.ch, 0, 5, 0), md: e.md === 'ska' ? 'ska' : 'punk', t: Math.round(Math.min(L, Math.max(0, t)) * 1000) / 1000 };
+            if (o.k === 's') o.dir = Number(e.dir) < 0 ? -1 : 1; else o.s = int(e.s, 0, 5, 0);
+            ev.push(o);
+          }
+        }
+        return { mode: d.mode === 'ska' ? 'ska' : 'punk', bpm: int(d.bpm, 90, 220, 170), drums: !!d.drums, auto: !!d.auto,
+          bars: oneOf(Number(d.bars), [1, 2, 4], 2), cur: int(d.cur, 0, 5, 0), L: live ? Math.round(L * 1000) / 1000 : 0, ev };
+      },
+      set: (w, d) => w.__rvq.set(JSON.stringify(d)),
+      summary: (d) => d.mode.toUpperCase() + ' \u00b7 ' + d.bpm + ' BPM \u00b7 ' + (d.ev.length ? d.ev.length + '-hit loop' : 'no loop'),
+    },
+    {
+      state: 'organApp', id: 'organ', label: 'CHURCH ORGAN',
+      get: (w) => getJSON(w, 'getCurrentParams()'),
+      validate(d) {
+        if (!d || typeof d !== 'object') return null;
+        const f = (v, lo, hi, def) => { v = Number(v); return Number.isFinite(v) ? Math.round(Math.min(hi, Math.max(lo, v)) * 100) / 100 : def; };
+        return { chorus: f(d.chorus, 0, 1, 0.55), vibrato: f(d.vibrato, 0, 1, 0.4), release: f(d.release, 0.05, 2, 0.35),
+          perc: f(d.perc, 0, 1, 0.7), bass: f(d.bass, 0, 1, 0.6), pedal: !!d.pedal };
+      },
+      set: (w, d) => putJSON(w, `function(p){
+        initAudio();
+        Object.keys(p).forEach(function(k){ChurchOrgan.setParam(k,p[k]);var el=document.getElementById(k);if(el)el.value=p[k]});
+        var pb=document.getElementById("pedalBtn");pb.classList.toggle("on",p.pedal);pb.textContent=p.pedal?"\\uD83E\\uDDB6 Pedal On":"\\uD83E\\uDDB6 Pedal Off"}`, d),
+      summary: (d) => 'organ sound \u00b7 chorus ' + Math.round(d.chorus * 100) + '% \u00b7 release ' + d.release + 's' + (d.pedal ? ' \u00b7 pedal' : ''),
+    },
+    {
+      state: 'filterLabApp', id: 'filterlab', label: 'FILTER LAB',
+      get: (w) => getJSON(w, '{c:state.cutoffPct,r:state.resPct,d:state.drivePct,m:state.mixPct,t:state.type}'),
+      validate(d) {
+        if (!d || typeof d !== 'object') return null;
+        const f = (v, def) => { v = Number(v); return Number.isFinite(v) ? Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000 : def; };
+        return { c: f(d.c, 0.5), r: f(d.r, 0.38), d: f(d.d, 0.24), m: f(d.m, 0.68), t: oneOf(d.t, ['lowpass', 'highpass', 'bandpass'], 'lowpass') };
+      },
+      set: (w, d) => putJSON(w, `function(d){state.cutoffPct=d.c;state.resPct=d.r;state.drivePct=d.d;state.mixPct=d.m;state.type=d.t;updateUI();apply()}`, d),
+      summary: (d) => d.t.replace('pass', ' pass') + ' \u00b7 cutoff ' + (Math.round(20 * Math.pow(1000, d.c)) >= 1000 ? (Math.round(20 * Math.pow(1000, d.c) / 100) / 10) + 'kHz' : Math.round(20 * Math.pow(1000, d.c)) + 'Hz') + ' \u00b7 res ' + Math.round(d.r * 100) + '%',
+    },
+  ];
+  const byId = {}, byKey = {};
+  ADAPTERS.forEach((a) => { byId[a.id] = a; byKey[a.state + (a.sub ? ':' + a.sub : '')] = a; });
+
+  // ------------------------------------------------------------ cards <-> codes
+  function makeCard(adapter, data, name, from) {
+    return { v: 1, app: adapter.id, name: cleanName(name) || genName(), data, id: rid(), from: okId(from), t: Date.now() };
+  }
+  function sanitizeCard(c) {
+    if (!c || typeof c !== 'object' || c.v !== 1) throw new Error('That is not a Vinyl Quest creation.');
+    const a = byId[c.app];
+    if (!a) throw new Error('That creation is for an instrument this version of the game does not have yet.');
+    const data = a.validate(c.data);
+    if (!data) throw new Error('That creation looks damaged.');
+    const t = Number(c.t);
+    return { v: 1, app: a.id, name: cleanName(c.name) || genName(), data, id: okId(c.id) || rid(), from: okId(c.from), t: Number.isFinite(t) ? t : Date.now() };
+  }
+  const B64 = {
+    enc(bytes) {
+      let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    },
+    dec(str) {
+      str = str.replace(/-/g, '+').replace(/_/g, '/');
+      while (str.length % 4) str += '=';
+      const bin = atob(str), out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    },
+  };
+  async function pipe(bytes, stream, cap) {
+    const w = stream.writable.getWriter();
+    w.write(bytes).catch(() => {}); w.close().catch(() => {});
+    const r = stream.readable.getReader(), chunks = []; let total = 0;
+    for (;;) {
+      const { done, value } = await r.read();
+      if (done) break;
+      total += value.length;
+      if (cap && total > cap) { try { r.cancel(); } catch (e) { /* ignore */ } throw new Error('too big'); }
+      chunks.push(value);
+    }
+    const out = new Uint8Array(total); let o = 0;
+    for (const c of chunks) { out.set(c, o); o += c.length; }
+    return out;
+  }
+  async function encodeCard(card) {
+    const raw = new TextEncoder().encode(JSON.stringify(card));
+    if (typeof CompressionStream === 'function') {
+      try { return 'RVQ1.' + B64.enc(await pipe(raw, new CompressionStream('deflate-raw'), 0)); } catch (e) { /* fall through */ }
+    }
+    return 'RVQ0.' + B64.enc(raw);
+  }
+  async function decodeCode(text) {
+    const m = String(text || '').match(/RVQ[01]\.[A-Za-z0-9_-]+/);
+    if (!m) throw new Error('No share code found. Paste the whole code or link.');
+    const code = m[0];
+    if (code.length > MAX_CODE) throw new Error('That code is too long.');
+    let bytes = B64.dec(code.slice(5));
+    if (code.charAt(3) === '1') {
+      if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot open compressed share codes.');
+      bytes = await pipe(bytes, new DecompressionStream('deflate-raw'), MAX_JSON);
+    }
+    if (bytes.length > MAX_JSON) throw new Error('That code is too big.');
+    let obj;
+    try { obj = JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error('That code could not be read.'); }
+    return sanitizeCard(obj);
+  }
+  const linkFor = (code) => GAME_URL() + '#rvq=' + code;
+
+  // ------------------------------------------------------------ MY SONGS (local library)
+  function loadLib() {
+    let raw = [];
+    try { raw = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { raw = []; }
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    for (const c of raw) { try { out.push(sanitizeCard(c)); } catch (e) { /* skip damaged entry */ } }
+    return out.slice(0, MAX_SAVED);
+  }
+  function saveLib(list) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(list.slice(0, MAX_SAVED))); return true; } catch (e) { return false; }
+  }
+  function addToLib(card) {
+    const list = loadLib().filter((c) => c.id !== card.id);
+    list.unshift(card);
+    return saveLib(list);
+  }
+  function removeFromLib(id) { saveLib(loadLib().filter((c) => c.id !== id)); }
+
+  // ------------------------------------------------------------ UI
+  let styled = false;
+  function addStyle() {
+    if (styled) return; styled = true;
+    const st = document.createElement('style');
+    st.textContent = `
+      .rvq-sharebtn { flex: 0 0 auto; cursor: pointer; background: rgba(240,190,60,0.18); border: 1.5px solid rgba(240,190,60,0.95);
+        color: #f6efd8; border-radius: 8px; padding: 7px 14px; font: bold 13px monospace; white-space: nowrap; -webkit-user-select: none; user-select: none; }
+      .rvq-sharebtn:active { background: rgba(240,190,60,0.45); }
+      .rvq-sharebtn.rvq-float { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 2; }
+      @media (max-height: 480px) { .rvq-sharebtn { padding: 4px 10px; font-size: 12px; } }
+      #rvqShare { position: fixed; inset: 0; z-index: 5000; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.72);
+        padding: env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px); box-sizing: border-box; }
+      #rvqShare.open { display: flex; }
+      #rvqShare .rvq-panel { width: min(480px, 94vw); max-height: 92vh; overflow-y: auto; background: #1a0a16; border: 2px solid #e6286e; border-radius: 12px;
+        padding: 14px 16px; color: #f6efd8; font: 13px/1.35 monospace; box-sizing: border-box; -webkit-overflow-scrolling: touch; }
+      #rvqShare h2 { margin: 0 0 4px; font: bold 16px monospace; letter-spacing: 0.5px; color: #f0be3c; }
+      #rvqShare .rvq-sub { color: #b9a3b4; margin-bottom: 10px; }
+      #rvqShare .rvq-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; align-items: center; }
+      #rvqShare button { cursor: pointer; background: rgba(230,40,110,0.18); border: 1.5px solid rgba(230,40,110,0.9); color: #f6efd8; border-radius: 8px;
+        padding: 8px 12px; font: bold 12px monospace; }
+      #rvqShare button:active { background: rgba(230,40,110,0.5); }
+      #rvqShare button.rvq-gold { background: rgba(240,190,60,0.2); border-color: rgba(240,190,60,0.95); }
+      #rvqShare button.rvq-ghost { background: transparent; border-color: #6b4a60; color: #cdb8c6; }
+      #rvqShare input[type=text], #rvqShare textarea { width: 100%; box-sizing: border-box; background: #0e0509; color: #f6efd8; border: 1.5px solid #6b4a60; border-radius: 8px;
+        padding: 8px 10px; font: 14px monospace; }
+      #rvqShare textarea { min-height: 62px; resize: vertical; font-size: 12px; }
+      #rvqShare .rvq-msg { min-height: 18px; color: #f0be3c; }
+      #rvqShare .rvq-msg.rvq-err { color: #ff8a8a; }
+      #rvqShare hr { border: 0; border-top: 1px solid #4a2a3e; margin: 12px 0; }
+      #rvqShare .rvq-item { border: 1px solid #4a2a3e; border-radius: 8px; padding: 8px 10px; margin: 8px 0; background: #14070f; }
+      #rvqShare .rvq-item b { color: #f6efd8; }
+      #rvqShare .rvq-item small { display: block; color: #b9a3b4; margin: 2px 0 6px; }
+      #rvqToast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top,0px)); transform: translateX(-50%); z-index: 6000; max-width: 92vw;
+        background: #1a0a16; border: 2px solid #f0be3c; color: #f6efd8; border-radius: 10px; padding: 8px 14px; font: bold 13px monospace; display: none; text-align: center; }
+    `;
+    document.head.appendChild(st);
+  }
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (text, cls, fn) => { const b = mk('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+
+  let root = null, panel = null, ctx = null;       // ctx = { mode:'share'|'songs', ent, win, card, filter }
+  let pending = null;                              // { app, card }: waiting for the player to open that instrument
+  let toastEl = null, toastT = 0;
+
+  function toast(msg) {
+    addStyle();
+    if (!toastEl) { toastEl = mk('div'); toastEl.id = 'rvqToast'; document.body.appendChild(toastEl); }
+    toastEl.textContent = msg; toastEl.style.display = 'block';
+    clearTimeout(toastT); toastT = setTimeout(() => { toastEl.style.display = 'none'; }, 3200);
+  }
+  function ensureRoot() {
+    addStyle();
+    if (root) return;
+    root = mk('div'); root.id = 'rvqShare';
+    panel = mk('div', 'rvq-panel');
+    root.appendChild(panel);
+    root.addEventListener('pointerdown', (e) => { if (e.target === root) closeSheet(); });
+    document.body.appendChild(root);
+  }
+  function sheetOpen() { return !!(root && root.classList.contains('open')); }
+  function closeSheet() {
+    if (!root) return;
+    root.classList.remove('open');
+    const c = ctx; ctx = null;
+    if (c && c.win) { try { c.win.focus(); } catch (e) { /* ignore */ } }
+  }
+  // While the sheet is open, keys belong to it: Esc closes it, nothing leaks into the game underneath.
+  window.addEventListener('keydown', (e) => {
+    if (!sheetOpen()) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeSheet(); return; }
+    e.stopImmediatePropagation();
+  }, true);
+  window.addEventListener('keyup', (e) => { if (sheetOpen()) e.stopImmediatePropagation(); }, true);
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall back */ }
+    try {
+      const ta = mk('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;left:-999px;top:0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); return !!ok;
+    } catch (e) { return false; }
+  }
+  const setMsg = (el, text, err) => { el.textContent = text || ''; el.className = 'rvq-msg' + (err ? ' rvq-err' : ''); };
+  const dateStr = (t) => { try { return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
+
+  function openShare(ent, win) {
+    let data;
+    try { data = ent.validate(ent.get(win)); } catch (e) { data = null; }
+    if (!data) { toast('Could not read this instrument right now.'); return; }
+    ctx = { mode: 'share', ent, win, card: makeCard(ent, data, genName(), null), filter: ent.id };
+    render();
+  }
+  function openSongs(filterId, win) {
+    ctx = { mode: 'songs', ent: filterId ? byId[filterId] : null, win: win || null, card: null, filter: filterId || null };
+    render();
+  }
+
+  function importBox(onCard) {
+    const wrap = mk('div');
+    wrap.appendChild(mk('div', 'rvq-sub', 'GOT A SHARE CODE OR LINK? PASTE IT HERE'));
+    const ta = mk('textarea'); ta.placeholder = 'RVQ1.… or a link from a friend'; ta.setAttribute('aria-label', 'Share code');
+    const msg = mk('div', 'rvq-msg');
+    const row = mk('div', 'rvq-row');
+    row.appendChild(btn('LOAD', 'rvq-gold', async () => {
+      try { const card = await decodeCode(ta.value); setMsg(msg, ''); ta.value = ''; await onCard(card, msg); }
+      catch (e) { setMsg(msg, e.message || 'That did not work.', true); }
+    }));
+    wrap.appendChild(ta); wrap.appendChild(row); wrap.appendChild(msg);
+    return wrap;
+  }
+
+  function loadIntoCurrent(card) {
+    const a = byId[card.app];
+    if (ctx && ctx.win && ctx.ent && ctx.ent.id === card.app) {
+      try { a.set(ctx.win, a.validate(card.data)); } catch (e) { toast('Could not load that creation.'); return false; }
+      toast('Loaded "' + card.name + '" — remix away!');
+      return true;
+    }
+    pending = { app: card.app, card };
+    toast('Ready! Open the ' + a.label + ' in the world and "' + card.name + '" will load.');
+    return true;
+  }
+  const remixOf = (card) => Object.assign({}, card, { from: card.id, id: rid(), t: Date.now() });
+
+  function render() {
+    ensureRoot();
+    panel.textContent = '';
+    if (!ctx) return;
+    if (ctx.mode === 'share') renderShare(); else renderSongs();
+    root.classList.add('open');
+  }
+
+  function renderShare() {
+    const { ent, card } = ctx;
+    panel.appendChild(mk('h2', '', 'SHARE YOUR CREATION'));
+    panel.appendChild(mk('div', 'rvq-sub', ent.label + ' \u00b7 ' + ent.summary(card.data)));
+    const name = mk('input'); name.type = 'text'; name.maxLength = NAME_MAX; name.value = card.name; name.setAttribute('aria-label', 'Name your creation');
+    name.addEventListener('input', () => { card.name = cleanName(name.value) || card.name; });
+    panel.appendChild(name);
+    const msg = mk('div', 'rvq-msg');
+    const current = () => { card.name = cleanName(name.value) || genName(); card.t = Date.now(); return card; };
+    let songsBtn = null;
+    const row1 = mk('div', 'rvq-row');
+    row1.appendChild(btn('\ud83c\udfb2 NEW NAME', 'rvq-ghost', () => { name.value = genName(); card.name = name.value; }));
+    row1.appendChild(btn('SAVE TO MY SONGS', 'rvq-gold', () => {
+      const ok = addToLib(current());
+      setMsg(msg, ok ? 'Saved! Find it in MY SONGS.' : 'Could not save (storage full?). Delete a song and try again.', !ok);
+      if (songsBtn) songsBtn.textContent = 'MY SONGS (' + loadLib().length + ')';
+    }));
+    panel.appendChild(row1);
+    const row2 = mk('div', 'rvq-row');
+    row2.appendChild(btn('COPY SHARE LINK', '', async () => {
+      const code = await encodeCard(current());
+      setMsg(msg, (await copyText(linkFor(code))) ? 'Link copied. Send it to a friend!' : 'Could not copy. Use COPY CODE instead.', false);
+    }));
+    row2.appendChild(btn('COPY CODE', '', async () => {
+      const code = await encodeCard(current());
+      setMsg(msg, (await copyText(code)) ? 'Code copied. Friends paste it into LOAD.' : 'Could not copy automatically.', false);
+    }));
+    if (typeof navigator.share === 'function') {
+      row2.appendChild(btn('SHARE\u2026', '', async () => {
+        const code = await encodeCard(current());
+        try { await navigator.share({ title: 'Rico\u2019s Vinyl Quest \u2014 ' + card.name, text: 'Remix my ' + ent.label.toLowerCase() + ' creation "' + card.name + '" in Rico\u2019s Vinyl Quest!', url: linkFor(code) }); }
+        catch (e) { /* cancelled */ }
+      }));
+    }
+    panel.appendChild(row2);
+    panel.appendChild(msg);
+    panel.appendChild(mk('hr'));
+    panel.appendChild(importBox(async (c, m) => {
+      if (c.app !== ent.id) { addToLib(c); setMsg(m, '"' + c.name + '" is a ' + byId[c.app].label + ' creation. Saved to MY SONGS for later.', false); return; }
+      loadIntoCurrent(c); closeSheet();
+    }));
+    panel.appendChild(mk('hr'));
+    const row3 = mk('div', 'rvq-row');
+    const n = loadLib().length;
+    songsBtn = btn('MY SONGS (' + n + ')', '', () => openSongs(ent.id, ctx.win));
+    row3.appendChild(songsBtn);
+    row3.appendChild(btn('CLOSE', 'rvq-ghost', closeSheet));
+    panel.appendChild(row3);
+  }
+
+  function renderSongs() {
+    const { filter } = ctx;
+    panel.appendChild(mk('h2', '', 'MY SONGS'));
+    const all = loadLib();
+    const list = filter ? all.filter((c) => c.app === filter) : all;
+    panel.appendChild(mk('div', 'rvq-sub', filter ? 'Showing ' + byId[filter].label + ' creations.' : 'Everything you saved or received.'));
+    const msg = mk('div', 'rvq-msg');
+    if (!list.length) panel.appendChild(mk('div', 'rvq-sub', 'Nothing here yet. Make something, then hit SHARE.'));
+    list.forEach((c) => {
+      const a = byId[c.app];
+      const it = mk('div', 'rvq-item');
+      it.appendChild(mk('b', '', c.name));
+      it.appendChild(mk('small', '', a.label + ' \u00b7 ' + a.summary(c.data) + ' \u00b7 ' + dateStr(c.t) + (c.from ? ' \u00b7 remix' : '')));
+      const r = mk('div', 'rvq-row');
+      const same = ctx.win && ctx.ent && ctx.ent.id === c.app;
+      r.appendChild(btn(same ? 'LOAD & REMIX' : 'REMIX', 'rvq-gold', () => {
+        const rc = remixOf(c);
+        if (loadIntoCurrent(rc)) { if (same) closeSheet(); else setMsg(msg, 'Queued: ' + a.label + '.', false); }
+      }));
+      r.appendChild(btn('LINK', '', async () => {
+        setMsg(msg, (await copyText(linkFor(await encodeCard(c)))) ? 'Link copied.' : 'Could not copy.', false);
+      }));
+      r.appendChild(btn('CODE', '', async () => {
+        setMsg(msg, (await copyText(await encodeCard(c))) ? 'Code copied.' : 'Could not copy.', false);
+      }));
+      r.appendChild(btn('\u2715', 'rvq-ghost', () => { removeFromLib(c.id); render(); }));
+      it.appendChild(r);
+      panel.appendChild(it);
+    });
+    panel.appendChild(msg);
+    panel.appendChild(mk('hr'));
+    panel.appendChild(importBox(async (c, m) => {
+      addToLib(c);
+      setMsg(m, 'Saved "' + c.name + '" (' + byId[c.app].label + ').', false);
+      setTimeout(render, 700);
+    }));
+    panel.appendChild(mk('hr'));
+    const row = mk('div', 'rvq-row');
+    if (filter) row.appendChild(btn('SHOW ALL', '', () => { ctx.filter = null; render(); }));
+    if (ctx.win && ctx.ent) row.appendChild(btn('\u2190 BACK TO SHARE', '', () => openShare(ctx.ent, ctx.win)));
+    row.appendChild(btn('CLOSE', 'rvq-ghost', closeSheet));
+    panel.appendChild(row);
+  }
+
+  // ------------------------------------------------------------ hooking into the instrument overlays
+  function entFor(st) {
+    const app = env.apps[st];
+    if (!app) return null;
+    let sub = null; try { sub = app.key ? app.key() : null; } catch (e) { sub = null; }
+    return byKey[st + (sub ? ':' + sub : '')] || null;
+  }
+  function ensureButton(app) {
+    const overlay = app.overlay();
+    if (!overlay) return null;
+    let b = overlay.querySelector('.rvq-sharebtn');
+    if (b) return b;
+    addStyle();
+    b = mk('div', 'rvq-sharebtn', '\u266b SHARE');
+    b.setAttribute('role', 'button');
+    b.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      let st; try { st = env.getState(); } catch (x) { return; }
+      const ent = entFor(st);          // looked up at tap time: the Lab / Stu overlay is shared by many instruments
+      if (!ent) return;
+      const fr = env.apps[st].frame();
+      let win = null; try { win = fr && fr.contentWindow; } catch (x) { win = null; }
+      if (win) openShare(ent, win);
+    });
+    const bar = overlay.firstElementChild;
+    if (bar && bar.tagName !== 'IFRAME' && bar.lastElementChild) bar.insertBefore(b, bar.lastElementChild);
+    else { b.classList.add('rvq-float'); overlay.appendChild(b); }
+    return b;
+  }
+  function tick() {
+    let st; try { st = env.getState(); } catch (e) { return; }
+    const app = env.apps[st];
+    if (!app) return;
+    const overlay = app.overlay(), frame = app.frame();
+    if (!overlay || !frame || !overlay.classList.contains('open')) return;
+    const ent = entFor(st);
+    const existing = overlay.querySelector('.rvq-sharebtn');
+    if (!ent) { if (existing) existing.style.display = 'none'; return; }   // an instrument without sharing yet
+    const b = ensureButton(app);
+    if (b) b.style.display = '';
+    let w;
+    try { w = frame.contentWindow; if (!w || !w.document || w.document.readyState !== 'complete' || !w.document.body || !w.document.body.firstChild) return; } catch (e) { return; }
+    if (w.__rvqSeen) return;
+    w.__rvqSeen = 1;
+    if (pending && pending.app === ent.id) {
+      const p = pending; pending = null;
+      try { ent.set(w, ent.validate(p.card.data)); toast('Loaded "' + p.card.name + '" \u2014 remix away!'); } catch (e) { toast('Could not load that creation.'); }
+    }
+  }
+  setInterval(tick, 350);
+
+  // ------------------------------------------------------------ share links (#rvq=CODE)
+  async function takeIncoming() {
+    const m = String(location.hash || '').match(/^#rvq=(RVQ[01]\.[A-Za-z0-9_-]+)/);
+    if (!m) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+    try {
+      const card = await decodeCode(m[1]);
+      card.id = rid();
+      addToLib(card);
+      toast('Received "' + card.name + '" (' + byId[card.app].label + ')! Find it in \u2630 \u2192 SONGS.');
+    } catch (e) { toast(e.message || 'That share link did not work.'); }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', takeIncoming); else takeIncoming();
+
+  const api = { openSongs: () => openSongs(null, null), openShare, adapters: ADAPTERS, encodeCard, decodeCode, makeCard, sanitizeCard, loadLib, addToLib, tick, toast,
+    get pending() { return pending; } };
+  window.RVQShare = api;
+  return api;
+}
+
+installRVQShare({
+  getState: () => state,
+  apps: {
+    songMakerApp:    { overlay: () => songMakerOverlayEl,    frame: () => songMakerOverlayFrame },
+    drumMachineApp:  { overlay: () => drumMachineOverlayEl,  frame: () => drumMachineOverlayFrame },
+    chordsApp:       { overlay: () => chordsOverlayEl,       frame: () => chordsOverlayFrame },
+    arpeggiosApp:    { overlay: () => arpeggiosOverlayEl,    frame: () => arpeggiosOverlayFrame },
+    beatBotApp:      { overlay: () => beatBotOverlayEl,      frame: () => beatBotOverlayFrame },
+    organApp:        { overlay: () => organOverlayEl,        frame: () => organOverlayFrame },
+    filterLabApp:    { overlay: () => filterLabOverlayEl,    frame: () => filterLabOverlayFrame },
+    // Rico's Lab and Santos' Stu share one overlay; activeLabApp says which instrument is loaded in it.
+    labApp:          { overlay: () => labOverlayEl,          frame: () => labOverlayFrame, key: () => activeLabApp },
+  },
+});
 
 // debug/test handle
 window.__rico = { player, maps, collected, getState: () => state, getCharacter: () => selectedCharacter,
