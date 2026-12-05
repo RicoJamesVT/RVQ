@@ -844,8 +844,14 @@ const WORLD_DEFS = {
   // MONTPELIER -- LEVEL 5. LOCKED / UNDER CONSTRUCTION: `locked: true` keeps it out of the Crate tabs and
   // the level numbering (see crateWorldIds()/levelNumberFor()), and the only door leading to it is the
   // placeholder 'P' portal on the east edge of WINOOSKI's east road (it just pops the "more lands are being
-  // created" splash). The five records below are PLACEHOLDERS -- rename them / re-pick the layers as you
-  // build the level's shops. TO OPEN THE LEVEL when it's finished: (1) delete `locked: true` here,
+  // created" splash). The five records are real now, one hidden in each of five places (cover art for each
+  // lives in drawAlbumArt(), cases keyed by title):
+  //   Sap Bucket Breaks     (drums) -- outdoor crates     (montDrums, MONTPELIER_OUTDOOR_JUNK / shuffled exterior crate)
+  //   Main Street Basement  (bass)  -- BUCH SPIELER RECORDS (montBass,  `buchspieler` shop)
+  //   Hinges Off            (horns) -- CHARLIE-O'S        (montHorns, `charlios` shop)
+  //   Chianti Moon          (vox)   -- SARDUCCI'S         (montVox,   `sarduccis` shop)
+  //   Point of Order        (lead)  -- THE VERMONT STATE HOUSE (montLead, `statehouse` shop)
+  // TO OPEN THE LEVEL when it's finished: (1) delete `locked: true` here,
   // (2) change the 'P' portal in makeWinooski() (MONT_PORTAL_*) to 'Q', and (3) add a WINOOSKI-east ->
   // MONTPELIER branch to checkSwampPortal() (copy the WINOOSKI one: showLevelIntro('montpelier', ...) then
   // drop the player one tile east of maps.montpelier.returnPortal). The return trip is already wired.
@@ -853,33 +859,41 @@ const WORLD_DEFS = {
     name: 'Montpelier',
     locked: true,
     records: {
-      montDrums: { title: 'Montpelier Record 1 (TBD)', artist: 'TBD', year: '19??',
+      montDrums: { title: 'Sap Bucket Breaks', artist: 'The Sugarhouse Rhythm Section', year: '1988',
                    sample: 'Drum Loop', layer: 'drums', color: '#d9a520', pad: 'DRM',
-                   flavor: 'Placeholder -- the first record hidden in Montpelier.' },
-      montBass:  { title: 'Montpelier Record 2 (TBD)', artist: 'TBD', year: '19??',
+                   flavor: 'Cut in a Vermont sugarhouse during mud season, with a drummer working over sap buckets and a boiler pan. The break rolls like the evaporator at full steam: steady, sweet, and not about to let up.' },
+      montBass:  { title: 'Main Street Basement', artist: 'The Brick Row Collective', year: '1992',
                    sample: 'Bassline', layer: 'bass', color: '#8a3b2c', pad: 'BAS',
-                   flavor: 'Placeholder -- the second record hidden in Montpelier.' },
-      montHorns: { title: 'Montpelier Record 3 (TBD)', artist: 'TBD', year: '19??',
+                   flavor: 'Tracked in a brick basement under a Main Street storefront, where the walls sweat in July and the bass is the only thing that fits. You feel it in your ribs before you hear it.' },
+      montHorns: { title: 'Hinges Off', artist: 'The Dive Bar Horns', year: '1996',
                    sample: 'Horn Stab', layer: 'horns', color: '#1f6a45', pad: 'HRN',
-                   flavor: 'Placeholder -- the third record hidden in Montpelier.' },
-      montVox:   { title: 'Montpelier Record 4 (TBD)', artist: 'TBD', year: '19??',
+                   flavor: 'Cut live the night the front door came off its hinges so the vibraphone could squeeze in. Three horns, one beer-stained mic, and a crowd yelling for one more stab.' },
+      montVox:   { title: 'Chianti Moon', artist: 'Lucia & The Basil Tones', year: '1974',
                    sample: 'Vocal Chop', layer: 'vox', color: '#2c4a6e', pad: 'VOX',
-                   flavor: 'Placeholder -- the fourth record hidden in Montpelier.' },
-      montLead:  { title: 'Montpelier Record 5 (TBD)', artist: 'TBD', year: '19??',
+                   flavor: 'Sung between courses by a waitress with a voice as smooth as Sunday gravy. Candle on the table, bread in the basket, and a harmony that wants you to stay for dessert.' },
+      montLead:  { title: 'Point of Order', artist: 'The Joint Committee on Melody', year: '1968',
                    sample: 'Lead Melody', layer: 'lead', color: '#cfd0c6', pad: 'LD',
-                   flavor: 'Placeholder -- the fifth record hidden in Montpelier.' },
+                   flavor: 'Recorded in the State House after the last vote of the session. One lead line climbs the stairs like a bill on its way to the Governor, says its piece, and sits down, which is more than most speeches do.' },
     },
     padOrder: ['montDrums', 'montBass', 'montHorns', 'montVox', 'montLead'],
-    // Montpelier's beat: a laid-back 98 BPM boom-bap in D minor -- a triangle-wave walking bass, square-wave
-    // horn stabs, triangle vox and a glassy sine lead that climbs the D-minor arpeggio and settles back.
-    // Placeholder groove; retune freely once the level has its own sound.
+    // Montpelier's beat: a warm, head-nodding 86 BPM "sugarhouse" groove in F MAJOR -- the only major-key
+    // world besides the skatepark, and the only one whose synths all run through a low-pass filter
+    // (bassLP/hornLP/voxLP/leadLP, see music.note()), so it sounds darker, rounder and more analog than
+    // town / swamp / skatepark / winooski, which are all raw oscillators. Slowest-feeling kick pattern of the
+    // five (0/3/10/13: a "boom-ba, boom ... ba-boom" lilt), open hat in the MIDDLE of the bar (step 8) rather
+    // than late. Bass is a filtered sawtooth walking F-F-C then Bb-A-G-A back home (root/fifth bounce, then a
+    // stepwise walk-down); horns are muted square-wave F6(add9) stabs on steps 2/7/14; vox are a filtered-saw
+    // "ahh" pad that LEAPS UPWARD (F->C, then A->D) where winooski's vox sink in descending thirds; and the lead
+    // is a staccato "sap drip" hook with rests (null = rest): a repeated C, a step up, a lift to the high F, a
+    // breath, then a fall of a fifth. Key (F major, relative of D minor, so it still sits happily next to the
+    // D-minor JL FOREVER funk speakers), tempo, drum feel, timbre AND melodic shape are all its own.
     beat: {
-      bpm: 98,
-      kickSteps: [0, 5, 8, 10], snareSteps: [4, 12], hatOpenStep: 14,
-      bassWave: 'triangle', bassPattern: [[0,38,2],[3,38,1],[6,41,2],[8,45,2],[11,43,1],[14,48,1]],
-      hornWave: 'square',   hornSteps: [2, 9], hornNotes: [62, 65, 69],
-      voxWave: 'triangle',  voxSteps: [0, 8], voxNotesEven: [69, 65], voxNotesOdd: [67, 64],
-      leadWave: 'sine',     leadNotes: [74, 72, 69, 65, 69, 72, 74, 77],
+      bpm: 86,
+      kickSteps: [0, 3, 10, 13], snareSteps: [4, 12], hatOpenStep: 8,
+      bassWave: 'sawtooth', bassLP: 520,  bassPattern: [[0,41,2],[3,41,1],[5,48,1],[8,46,2],[10,45,1],[12,43,2],[14,45,1]],
+      hornWave: 'square',   hornLP: 1900, hornSteps: [2, 7, 14], hornNotes: [60, 65, 69, 74],
+      voxWave: 'sawtooth',  voxLP: 1500,  voxSteps: [0, 8], voxNotesEven: [65, 72], voxNotesOdd: [69, 74],
+      leadWave: 'sawtooth', leadLP: 2600, leadNotes: [72, null, 72, 74, 77, null, 74, 69],
     },
   },
   // ADD MORE WORLDS HERE, e.g.:
@@ -1086,7 +1100,7 @@ const BUCH_SPIELER_JUNK = [
     reply: 'Loud, fast and over in two minutes. Keep digging.' },
 ];
 
-// CHARLIE-O'S two dig crates (c.coSeed 0 = the junk crate). The other holds Montpelier Record 3 (`record: 'montHorns'`) and
+// CHARLIE-O'S two dig crates (c.coSeed 0 = the junk crate). The other holds Record 3, Hinges Off (`record: 'montHorns'`) and
 // is swapped between the two spots each new game by shuffleRecordCrates(). The blurb goes with the crate, not the spot.
 const CHARLIOS_JUNK = [
   { line: "A beer-stained milk crate of bar-band 45s and live-at-the-dive cassettes, half the sleeves peeled and re-stickered by whoever last played the stage. A fresh coaster is stuck to the top record.",
@@ -1132,7 +1146,7 @@ const HUNGER_MOUNTAIN_JUNK = [
 ];
 
 // SARDUCCI'S' four dig crates. Three are junk (c.srSeed 0-2, same 1:1 pairing as HUNGER_MOUNTAIN_JUNK); the fourth holds the
-// hunted record `montVox` (Montpelier Record 4) and is shuffled between the four crates each new game (shuffleRecordCrates()).
+// hunted record `montVox` (Record 4, Chianti Moon) and is shuffled between the four crates each new game (shuffleRecordCrates()).
 const SARDUCCIS_JUNK = [
   { line: "A wooden wine crate by the window, stuffed with old Italian crooner LPs and opera highlights. The sleeves smell faintly of garlic, and one has a red-sauce thumbprint on the cover.",
     reply: "Velvety, dramatic and a little saucy. Not the record you're digging for, though." },
@@ -1152,7 +1166,7 @@ const ABOYWILL_JUNK = [
 ];
 
 // THE VERMONT STATE HOUSE's two dig crates (Montpelier, LEVEL 5). One is junk (c.shSeed 0) and one holds the hunted record `montLead`
-// (Montpelier Record 5); shuffleRecordCrates() swaps which is which each new game, so the blurb goes with the crate, not the spot.
+// (Record 5, Point of Order); shuffleRecordCrates() swaps which is which each new game, so the blurb goes with the crate, not the spot.
 // (The exterior crates hold Record 1 montDrums, BUCH SPIELER holds Record 2 montBass, CHARLIE-O'S Record 3 montHorns, SARDUCCI'S Record 4 montVox.)
 const STATE_HOUSE_JUNK = [
   { line: "A milk crate of Town Meeting Day recordings, protest-song 45s and fiddle-tune LPs that the legislative pages swap between sessions. Half the sleeves are stamped RECEIVED by some committee or other.",
@@ -17180,7 +17194,7 @@ function makeMontpelier() {
     [25, 16, { montSeed: 1 }],              // State House lawn, east of State Street
     [38, 7,  { montSeed: 2 }],              // Elm Street, beside the North Branch
     [45, 13, { montSeed: 3 }],              // north-east hills, east of the creek
-    [58, 8,  { record: 'montDrums' }],      // far north-east hills: holds Montpelier Record 1 until shuffled
+    [58, 8,  { record: 'montDrums' }],      // far north-east hills: holds Record 1, Sap Bucket Breaks, until shuffled
     [6, 35,  { montSeed: 4 }],              // riverfront walkway, west end
     [30, 35, { montSeed: 5 }],              // riverfront walkway, by the Elm Street bridge
     [56, 35, { montSeed: 6 }],              // riverfront walkway, east end
@@ -18678,7 +18692,7 @@ const shops = {
   // information desk with THE OLD STATESMAN (keeper, (6,2), sprite assets/bernie.png -- see keeperImgs below) behind it. Clear of the door (6,9) and the spawn (6.5,7.5).
   // DIG CRATES: two, on the open floor in the front corners -- (1,8) south-west, below the milk cans, and (12,8) south-east, below the
   // apple crate (`crateSpots`). Each is reached from the aisle side only ((2,8) / (11,8)), clear of the door (6,9), the spawn (6.5,7.5)
-  // and the center aisle. One is junk (shSeed 0, see STATE_HOUSE_JUNK) and one holds Montpelier Record 5 (`record: 'montLead'`);
+  // and the center aisle. One is junk (shSeed 0, see STATE_HOUSE_JUNK) and one holds Record 5, Point of Order (`record: 'montLead'`);
   // shuffleRecordCrates() swaps which is which each new game. The baked interior would paint over the crate tiles, so
   // drawStateHouseInterior() redraws them on top (same fix as Golden Hour).
   statehouse: makeShop('statehouse', {
@@ -18696,7 +18710,7 @@ const shops = {
       { id: 'rollcall', tx: 11, ty: 4, label: 'ROLL CALL', icon: 'rollcall' },
     ],
     keeper: { name: 'THE OLD STATESMAN', shirt: '#2a2a2e', skin: '#e2b48c',
-      foundLine: 'Montpelier Record 5?! That one has been in those crates since the last big budget fight, and not one of us noticed. Take it. It has a lead melody that climbs like a good filibuster -- and, unlike a filibuster, it knows when to stop.',
+      foundLine: 'Point of Order?! That one has been in those crates since the last big budget fight, and not one of us noticed. Take it. It has a lead melody that climbs like a good filibuster -- and, unlike a filibuster, it knows when to stop.',
       lines: [
         'Welcome to the Vermont State House. Let me be clear: this building belongs to you, not to me, and not to anybody with a fat wallet and a fancy lobbyist.',
         'You see that dome out front? Real gold leaf, and the goddess on top is Ceres, goddess of agriculture. Even our statues work for a living.',
@@ -18791,7 +18805,7 @@ const shops = {
   // own interior (drawBuchSpielerInterior), modeled on the store's photo. Solid props are plain tiles the painter dresses up:
   // blockTiles = the whole back-wall row (1..12,1), record browsers (2,5)(3,5) + (9,5)(10,5), 45s crates (3,8)(4,8), tee rack
   // (10,7)(11,7); the counter is the default row 3 (cols 4-9) with the CLERK at (6,2). Four dig crates on the default spots
-  // (1,4)(1,6)(12,4)(12,6): three are junk (bsSeed 0-2) and one holds Montpelier Record 2 (`record: 'montBass'`);
+  // (1,4)(1,6)(12,4)(12,6): three are junk (bsSeed 0-2) and one holds Record 2, Main Street Basement (`record: 'montBass'`);
   // shuffleRecordCrates() moves it between the four each new game. (The exterior holds Record 1, montDrums.) Clear of the
   // door (6,9) and the spawn (6.5,7.5).
   // KNAYTE (sprite assets/knayte.png -- see keeperImgs.KNAYTE) and XAV (an npc, assets/xav.png -- see `npcs` below) are the two
@@ -18805,7 +18819,7 @@ const shops = {
       [2, 5], [3, 5], [9, 5], [10, 5], [3, 8], [4, 8], [10, 7], [11, 7],
     ],
     keeper: { name: 'KNAYTE', shirt: '#1d1d22', skin: '#e2b48c',
-      foundLine: "Montpelier Record 2?! That one has been buried in these crates since before Xav and I took over. Take it. It is a deep one -- let the bass carry you.",
+      foundLine: "Main Street Basement?! That one has been buried in these crates since before Xav and I took over. Take it. It is a deep one -- let the bass carry you.",
       lines: [
         "Welcome to Buch Spieler Records. I'm Knayte. That's Xav down the counter. Between the two of us, we own the place. New, used, and everything in between. Dig as long as you like.",
         'Since 1973. That is what the sign says, and the sign is not lying. We have outlasted a few formats and a lot of trends. Xav and I just try to be good caretakers.',
@@ -18862,7 +18876,7 @@ const shops = {
   // cols 9-12 (tableRange) with the keeper, THALIA (sprite assets/thalia.png -- see keeperImgs.THALIA), at (11,2); the stage front (row 3, cols 1-7) is walkable. Clear of the door
   // (6,9) and the spawn (6.5,7.5).
   // DIG CRATES: two, on the open floor along the side walls -- (1,7) west, below the sticker cabinet, and (12,8) in the south-east
-  // corner, below the booth (`crateSpots`). One is junk (coSeed 0) and one holds Montpelier Record 3 (`record: 'montHorns'`);
+  // corner, below the booth (`crateSpots`). One is junk (coSeed 0) and one holds Record 3, Hinges Off (`record: 'montHorns'`);
   // shuffleRecordCrates() swaps which is which each new game. (The exterior holds Record 1, montDrums; BUCH SPIELER holds Record 2.)
   // RUN THE TABLE: the pool table in the middle of the floor, tiles (7..9, 5..6) -- all six are solid (blockTiles) and painted by
   // paintCharlieOsInterior(); the center aisle (col 6), the door (6,9) and the spawn (6.5,7.5) stay clear, and the table is reachable
@@ -18896,7 +18910,8 @@ const shops = {
         "The community here is no joke. Screenprinters, musicians, painters, all of them know each other. Back home it took me years to find my people. Here it took about a week.",
         "Pool table's in the middle. Six balls, sixteen shots, no excuses. Run the table and I'll buy you a ginger ale. I'm hustling a little, but I'm new, so cut me slack.",
         "Cold beer, cheap beer, local beer. I'm working my way through the Vermont list. So far, the dive bar wins. Don't tell the fancy place down the street.",
-      ] },
+      ],
+      foundLine: "Hinges Off?! Okay, now I finally get the door story everyone keeps telling me. You dug that out of MY crate? Take it, put some horns on whatever you're building, and please don't make me take the door off again." },
     crateSpots: [[1, 7], [12, 8]],
     crates: [ { coSeed: 0 }, { record: 'montHorns' } ],
   }),
@@ -19110,7 +19125,7 @@ const shops = {
   // MR. SARDUCCI (the keeper) at (11,2). Clear of the door (6,9) and the spawn (6.5,7.5); the center aisle (col 6-7, rows 4-8) stays open.
   // DIG CRATES: four, on the open floor strips along the side walls -- (1,4) and (1,7) on the west, (12,5) and (12,8) on the east
   // (`crateSpots`). Each has all-walkable neighbours on at least one side, and none touches the aisle, the door, the spawn, the
-  // counter, the tables or the POLYTOGGLE tile. Three are junk (srSeed 0-2, see SARDUCCIS_JUNK) and one holds Montpelier Record 4
+  // counter, the tables or the POLYTOGGLE tile. Three are junk (srSeed 0-2, see SARDUCCIS_JUNK) and one holds Record 4, Chianti Moon
   // (`record: 'montVox'`); shuffleRecordCrates() moves it between the four each new game. (Record 1 montDrums is outside, Record 2
   // montBass is in BUCH SPIELER, Record 3 montHorns is in CHARLIE-O'S.)
   sarduccis: makeShop('sarduccis', {
@@ -19133,7 +19148,7 @@ const shops = {
     // The keeper is MR. SARDUCCI (sprite assets/sarducci.png -- see keeperImgs['MR. SARDUCCI']): he runs the show here, has no idea
     // what Hip Hop is, and knows only sauce.
     keeper: { x: 11, y: 2, name: 'MR. SARDUCCI', shirt: '#26262a', skin: '#e8a070',
-      foundLine: "Montpelier Record 4?! This one, it has been in the crate by the wall longer than my sauce recipe has been a secret. Take it! It has a voice like a good red gravy. Smooth, deep, goes with everything.",
+      foundLine: "Chianti Moon! This one, it has been in the crate by the wall longer than my sauce recipe has been a secret. Take it! It has a voice like a good red gravy. Smooth, deep, goes with everything.",
       lines: [
         "Benvenuti! I am Mr. Sarducci. This is my restaurant. My kitchen, my tables, my rules. You want a table? Sit. You want a menu? There is no menu. There is sauce.",
         "Sauce is everything. Red sauce, white sauce, brown butter, a little pink if the mood is right. Everything else is just something to put the sauce on.",
@@ -20605,17 +20620,18 @@ const music = {
     // was the only thing playing before the first record was found.)
     if (L.has('bass')) {
       for (const [ps, n, d] of beat.bassPattern)
-        if (ps === s) this.note(t, beat.bassWave, n, d * stepDur, 0.10);
+        if (ps === s) this.note(t, beat.bassWave, n, d * stepDur, 0.10, 0.02, false, beat.bassLP || 0);
     }
     if (L.has('horns') && beat.hornSteps.includes(s)) {
-      for (const n of beat.hornNotes) this.note(t, beat.hornWave, n, 1.4 * stepDur, 0.05, 0.03);
+      for (const n of beat.hornNotes) this.note(t, beat.hornWave, n, 1.4 * stepDur, 0.05, 0.03, false, beat.hornLP || 0);
     }
     if (L.has('vox') && beat.voxSteps.includes(s)) {
       const notes = bar % 2 === 0 ? beat.voxNotesEven : beat.voxNotesOdd;
-      this.note(t, beat.voxWave, notes[s === beat.voxSteps[0] ? 0 : 1], 7.5 * stepDur, 0.07, 0.25, true);
+      this.note(t, beat.voxWave, notes[s === beat.voxSteps[0] ? 0 : 1], 7.5 * stepDur, 0.07, 0.25, true, beat.voxLP || 0);
     }
     if (L.has('lead') && bar % 2 === 1 && s % 2 === 0) {
-      this.note(t, beat.leadWave, beat.leadNotes[s / 2], 1.6 * stepDur, 0.045, 0.02);
+      const ln = beat.leadNotes[s / 2];
+      if (ln != null) this.note(t, beat.leadWave, ln, 1.6 * stepDur, 0.045, 0.02, false, beat.leadLP || 0);  // null = rest
     }
   },
   kick(t) {
@@ -20646,7 +20662,9 @@ const music = {
     src.connect(f); f.connect(g); g.connect(this.master);
     src.start(t); src.stop(t + dur + 0.01);
   },
-  note(t, type, midi, dur, gain, release = 0.02, vibrato = false) {
+  // `lp` (optional, Hz): route the oscillator through a low-pass filter before its envelope. Worlds opt in
+  // per layer via beat.bassLP / hornLP / voxLP / leadLP (Montpelier uses it); leaving it out is exactly the old path.
+  note(t, type, midi, dur, gain, release = 0.02, vibrato = false, lp = 0) {
     const o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.type = type;
     o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
@@ -20660,7 +20678,13 @@ const music = {
     g.gain.linearRampToValueAtTime(gain, t + 0.015);
     g.gain.setValueAtTime(gain, t + dur);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur + release);
-    o.connect(g); g.connect(this.master);
+    if (lp > 0) {
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.9;
+      o.connect(f); f.connect(g);
+    } else {
+      o.connect(g);
+    }
+    g.connect(this.master);
     o.start(t); o.stop(t + dur + release + 0.02);
   },
   sting() {
@@ -61980,6 +62004,168 @@ function drawAlbumArt(x, y, s, r) {
         ctx.beginPath(); ctx.moveTo(px2, py2 - rr2); ctx.lineTo(px2 + rr2 * 0.25, py2 - rr2 * 0.25); ctx.lineTo(px2 + rr2, py2); ctx.lineTo(px2 + rr2 * 0.25, py2 + rr2 * 0.25);
         ctx.lineTo(px2, py2 + rr2); ctx.lineTo(px2 - rr2 * 0.25, py2 + rr2 * 0.25); ctx.lineTo(px2 - rr2, py2); ctx.lineTo(px2 - rr2 * 0.25, py2 - rr2 * 0.25); ctx.closePath(); ctx.fill();
       }
+      break;
+    }
+    case 'Sap Bucket Breaks': {
+      // mud-season sugarbush at dusk: maple trunk with a tin sap bucket and crossed drumsticks, a steaming sugarhouse, snow patches
+      const g = ctx.createLinearGradient(x, y, x, y + s);
+      g.addColorStop(0, '#f0cf78'); g.addColorStop(0.6, '#c98a2c'); g.addColorStop(1, '#4a3320');
+      ctx.fillStyle = g; ctx.fillRect(x, y, s, s);
+      // mud + leftover snow
+      ctx.fillStyle = '#4a3320'; ctx.fillRect(x, y + s * 0.76, s, s * 0.24);
+      ctx.fillStyle = '#f4ecd8';
+      for (const [px2, py2, rx2] of [[0.14, 0.8, 0.1], [0.5, 0.86, 0.14], [0.86, 0.79, 0.09]]) {
+        ctx.beginPath(); ctx.ellipse(x + s * px2, y + s * py2, s * rx2, s * 0.03, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      // sugarhouse on the right with a chimney and steam
+      ctx.fillStyle = '#5a3a22'; ctx.fillRect(x + s * 0.66, y + s * 0.56, s * 0.26, s * 0.2);
+      ctx.fillStyle = '#2a1a10';
+      ctx.beginPath(); ctx.moveTo(x + s * 0.63, y + s * 0.57); ctx.lineTo(x + s * 0.79, y + s * 0.46); ctx.lineTo(x + s * 0.95, y + s * 0.57); ctx.closePath(); ctx.fill();
+      ctx.fillRect(x + s * 0.84, y + s * 0.4, s * 0.04, s * 0.1);
+      ctx.fillStyle = '#ffd98a'; ctx.fillRect(x + s * 0.72, y + s * 0.63, s * 0.06, s * 0.07);
+      ctx.fillStyle = 'rgba(255,250,235,0.6)';
+      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(x + s * (0.86 + i * 0.02), y + s * (0.36 - i * 0.07), s * (0.03 + i * 0.012), 0, Math.PI * 2); ctx.fill(); }
+      // maple trunk + bare branches
+      ctx.fillStyle = '#3a2616'; ctx.fillRect(x + s * 0.2, y + s * 0.1, s * 0.15, s * 0.68);
+      ctx.strokeStyle = '#3a2616'; ctx.lineWidth = Math.max(2, s * 0.025); ctx.lineCap = 'round';
+      for (const [bx, by, ex, ey] of [[0.27, 0.3, 0.1, 0.12], [0.28, 0.22, 0.46, 0.08], [0.27, 0.4, 0.45, 0.28]]) {
+        ctx.beginPath(); ctx.moveTo(x + s * bx, y + s * by); ctx.lineTo(x + s * ex, y + s * ey); ctx.stroke();
+      }
+      // spile, drip and the tin bucket
+      ctx.fillStyle = '#b8bcc0';
+      ctx.beginPath(); ctx.moveTo(x + s * 0.34, y + s * 0.48); ctx.lineTo(x + s * 0.52, y + s * 0.48); ctx.lineTo(x + s * 0.49, y + s * 0.66); ctx.lineTo(x + s * 0.37, y + s * 0.66); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#8a8e92'; ctx.fillRect(x + s * 0.33, y + s * 0.46, s * 0.2, s * 0.03);
+      ctx.fillStyle = '#e8b84a'; ctx.beginPath(); ctx.arc(x + s * 0.345, y + s * 0.4, s * 0.016, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(x + s * 0.342, y + s * 0.37, s * 0.006, s * 0.03);
+      // crossed drumsticks on the bucket
+      ctx.strokeStyle = '#f0e0b0'; ctx.lineWidth = Math.max(2, s * 0.022);
+      ctx.beginPath(); ctx.moveTo(x + s * 0.34, y + s * 0.6); ctx.lineTo(x + s * 0.56, y + s * 0.34); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + s * 0.52, y + s * 0.62); ctx.lineTo(x + s * 0.3, y + s * 0.36); ctx.stroke();
+      ctx.fillStyle = '#f0e0b0';
+      ctx.beginPath(); ctx.arc(x + s * 0.56, y + s * 0.34, s * 0.02, 0, Math.PI * 2); ctx.arc(x + s * 0.3, y + s * 0.36, s * 0.02, 0, Math.PI * 2); ctx.fill();
+      break;
+    }
+    case 'Main Street Basement': {
+      // red brick basement wall, a barred window with a light shaft, and a bass cabinet with its cone and sound rings
+      ctx.fillStyle = '#c9a98a'; ctx.fillRect(x, y, s, s);
+      const rows = 10, bh = s / rows, bw = s / 4;
+      const brickC = ['#8a3b2c', '#7a3226', '#96432f', '#823728'];
+      for (let ry = 0; ry < rows; ry++) {
+        const off = (ry % 2) * (bw / 2);
+        for (let rx = -1; rx < 5; rx++) {
+          ctx.fillStyle = brickC[Math.floor(rng() * brickC.length)];
+          ctx.fillRect(x + rx * bw + off + 1, y + ry * bh + 1, bw - 2, bh - 2);
+        }
+      }
+      // basement window (top right) + light shaft
+      ctx.fillStyle = 'rgba(255,226,150,0.28)';
+      ctx.beginPath(); ctx.moveTo(x + s * 0.7, y + s * 0.16); ctx.lineTo(x + s * 0.92, y + s * 0.16); ctx.lineTo(x + s * 0.78, y + s * 0.95); ctx.lineTo(x + s * 0.4, y + s * 0.95); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#e8d49a'; ctx.fillRect(x + s * 0.7, y + s * 0.06, s * 0.22, s * 0.1);
+      ctx.strokeStyle = '#1c1614'; ctx.lineWidth = Math.max(1, s * 0.012);
+      for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x + s * (0.7 + i * 0.055), y + s * 0.06); ctx.lineTo(x + s * (0.7 + i * 0.055), y + s * 0.16); ctx.stroke(); }
+      ctx.strokeRect(x + s * 0.7, y + s * 0.06, s * 0.22, s * 0.1);
+      // stencil
+      ctx.fillStyle = '#f4ecd8'; ctx.font = 'bold ' + Math.max(6, Math.round(s * 0.075)) + 'px monospace'; ctx.textAlign = 'left';
+      ctx.fillText('MAIN ST.', x + s * 0.06, y + s * 0.15);
+      // bass cabinet with a big cone
+      ctx.fillStyle = '#1c1614'; ctx.fillRect(x + s * 0.18, y + s * 0.4, s * 0.46, s * 0.5);
+      ctx.fillStyle = '#34302a'; ctx.beginPath(); ctx.arc(cx - s * 0.04, y + s * 0.66, s * 0.17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0e0c0a'; ctx.beginPath(); ctx.arc(cx - s * 0.04, y + s * 0.66, s * 0.12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4a443c'; ctx.beginPath(); ctx.arc(cx - s * 0.04, y + s * 0.66, s * 0.04, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d9a520'; ctx.fillRect(x + s * 0.2, y + s * 0.42, s * 0.1, s * 0.025);
+      // sound rings
+      ctx.strokeStyle = 'rgba(244,236,216,0.55)'; ctx.lineWidth = Math.max(1, s * 0.012);
+      for (let k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(cx - s * 0.04, y + s * 0.66, s * (0.17 + k * 0.06), -0.9, 0.9); ctx.stroke(); }
+      // bass neck leaning on the cabinet
+      ctx.strokeStyle = '#d8b070'; ctx.lineWidth = Math.max(2, s * 0.03); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x + s * 0.58, y + s * 0.42); ctx.lineTo(x + s * 0.5, y + s * 0.24); ctx.stroke();
+      ctx.fillStyle = '#d8b070'; ctx.fillRect(x + s * 0.44, y + s * 0.19, s * 0.08, s * 0.07);
+      break;
+    }
+    case 'Hinges Off': {
+      // dive-bar sticker wall, a door torn off its hinges, a neon LIVE sign and a brass horn
+      const g = ctx.createLinearGradient(x, y, x, y + s);
+      g.addColorStop(0, '#0f2a1e'); g.addColorStop(1, '#1b4a33');
+      ctx.fillStyle = g; ctx.fillRect(x, y, s, s);
+      const stk = ['#e8c860', '#c0392b', '#f4ecd8', '#4aa3c7', '#d9792b', '#a35fb0'];
+      for (let i = 0; i < 16; i++) {
+        ctx.save(); ctx.translate(x + rng() * s, y + rng() * s * 0.9); ctx.rotate((rng() - 0.5) * 1.2);
+        ctx.fillStyle = stk[i % stk.length]; const sz = s * (0.07 + rng() * 0.06);
+        ctx.fillRect(-sz / 2, -sz / 3, sz, sz * 0.66); ctx.restore();
+      }
+      // the door, tilted, with its hinge pins sticking out
+      ctx.save(); ctx.translate(cx - s * 0.1, cy + s * 0.02); ctx.rotate(-0.16);
+      const dw = s * 0.3, dh = s * 0.64;
+      ctx.fillStyle = '#5a3a22'; ctx.fillRect(-dw / 2, -dh / 2, dw, dh);
+      ctx.fillStyle = '#6e4a2c'; ctx.fillRect(-dw / 2 + s * 0.03, -dh / 2 + s * 0.04, dw - s * 0.06, dh * 0.4); ctx.fillRect(-dw / 2 + s * 0.03, -dh / 2 + dh * 0.5, dw - s * 0.06, dh * 0.44);
+      ctx.fillStyle = '#e0b040'; ctx.beginPath(); ctx.arc(dw / 2 - s * 0.04, 0, s * 0.02, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#c0c4c8'; for (const hy of [-0.24, 0, 0.24]) ctx.fillRect(-dw / 2 - s * 0.025, hy * dh - s * 0.012, s * 0.03, s * 0.024);
+      ctx.restore();
+      // neon LIVE
+      ctx.save(); ctx.fillStyle = '#ff6a5a'; ctx.shadowColor = '#ff3a2a'; ctx.shadowBlur = Math.max(4, s * 0.06);
+      ctx.font = 'bold ' + Math.max(7, Math.round(s * 0.1)) + 'px monospace'; ctx.textAlign = 'center'; ctx.fillText('LIVE', x + s * 0.76, y + s * 0.13); ctx.restore();
+      // brass horn with a flared bell, bottom right
+      ctx.strokeStyle = '#e0b040'; ctx.lineWidth = Math.max(2, s * 0.03); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x + s * 0.5, y + s * 0.78); ctx.lineTo(x + s * 0.74, y + s * 0.78); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + s * 0.5, y + s * 0.72, s * 0.06, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+      ctx.fillStyle = '#e0b040';
+      ctx.beginPath(); ctx.moveTo(x + s * 0.74, y + s * 0.755); ctx.lineTo(x + s * 0.9, y + s * 0.68); ctx.lineTo(x + s * 0.9, y + s * 0.88); ctx.lineTo(x + s * 0.74, y + s * 0.805); ctx.closePath(); ctx.fill();
+      break;
+    }
+    case 'Chianti Moon': {
+      // moonlit night over a blue-checked tablecloth, a straw-wrapped Chianti bottle with a candle in its neck
+      const g = ctx.createLinearGradient(x, y, x, y + s * 0.65);
+      g.addColorStop(0, '#0e1a36'); g.addColorStop(1, '#2c4a6e');
+      ctx.fillStyle = g; ctx.fillRect(x, y, s, s);
+      ctx.fillStyle = '#f4ecd8';
+      for (let i = 0; i < 24; i++) ctx.fillRect(x + rng() * s, y + rng() * s * 0.5, rng() > 0.85 ? 2 : 1, rng() > 0.85 ? 2 : 1);
+      const mg = ctx.createRadialGradient(x + s * 0.8, y + s * 0.15, 2, x + s * 0.8, y + s * 0.15, s * 0.3);
+      mg.addColorStop(0, 'rgba(244,236,216,0.55)'); mg.addColorStop(1, 'rgba(244,236,216,0)');
+      ctx.fillStyle = mg; ctx.fillRect(x, y, s, s);
+      ctx.fillStyle = '#f4ecd8'; ctx.beginPath(); ctx.arc(x + s * 0.8, y + s * 0.15, s * 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(190,180,160,0.5)';
+      ctx.beginPath(); ctx.arc(x + s * 0.77, y + s * 0.13, s * 0.02, 0, Math.PI * 2); ctx.arc(x + s * 0.83, y + s * 0.18, s * 0.015, 0, Math.PI * 2); ctx.fill();
+      // checked tablecloth
+      const ty = y + s * 0.62, cell = s / 8;
+      for (let ry = 0; ry < 4; ry++) for (let rx = 0; rx < 8; rx++) {
+        ctx.fillStyle = (rx + ry) % 2 ? '#3d68a8' : '#f4ecd8'; ctx.fillRect(x + rx * cell, ty + ry * cell, cell, cell);
+      }
+      // bottle: wicker belly + green neck
+      ctx.fillStyle = '#1c3a24'; ctx.fillRect(x + s * 0.28, y + s * 0.38, s * 0.05, s * 0.14);
+      ctx.fillStyle = '#6a4424'; ctx.beginPath(); ctx.ellipse(x + s * 0.305, y + s * 0.65, s * 0.1, s * 0.14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3a2412'; ctx.lineWidth = Math.max(1, s * 0.008);
+      for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x + s * (0.305 + k * 0.03), y + s * 0.53); ctx.lineTo(x + s * (0.305 + k * 0.035), y + s * 0.78); ctx.stroke(); }
+      // candle, wax drip and flame with glow
+      ctx.fillStyle = '#f4ecd8'; ctx.fillRect(x + s * 0.285, y + s * 0.3, s * 0.04, s * 0.1);
+      ctx.fillRect(x + s * 0.325, y + s * 0.4, s * 0.012, s * 0.05);
+      const fg = ctx.createRadialGradient(x + s * 0.305, y + s * 0.26, 1, x + s * 0.305, y + s * 0.26, s * 0.14);
+      fg.addColorStop(0, 'rgba(255,214,110,0.7)'); fg.addColorStop(1, 'rgba(255,214,110,0)');
+      ctx.fillStyle = fg; ctx.fillRect(x, y, s, s * 0.6);
+      ctx.fillStyle = '#ffd05a'; ctx.beginPath(); ctx.ellipse(x + s * 0.305, y + s * 0.265, s * 0.014, s * 0.032, 0, 0, Math.PI * 2); ctx.fill();
+      break;
+    }
+    case 'Point of Order': {
+      // pale granite with a staff of climbing notes over the gold-domed State House
+      ctx.fillStyle = '#cfd0c6'; ctx.fillRect(x, y, s, s);
+      for (let i = 0; i < 70; i++) { ctx.fillStyle = rng() > 0.5 ? 'rgba(90,90,86,0.22)' : 'rgba(255,255,255,0.3)'; ctx.fillRect(x + rng() * s, y + rng() * s, 1 + (rng() > 0.8 ? 1 : 0), 1); }
+      // staff + six ascending notes
+      ctx.strokeStyle = '#3a3a3e'; ctx.lineWidth = Math.max(1, s * 0.008);
+      for (let i = 0; i < 5; i++) { const ly = y + s * (0.1 + i * 0.045); ctx.beginPath(); ctx.moveTo(x + s * 0.06, ly); ctx.lineTo(x + s * 0.94, ly); ctx.stroke(); }
+      ctx.fillStyle = '#2a2a2e';
+      for (let i = 0; i < 6; i++) {
+        const nx = x + s * (0.16 + i * 0.13), ny = y + s * (0.3 - i * 0.04);
+        ctx.beginPath(); ctx.ellipse(nx, ny, s * 0.032, s * 0.022, -0.35, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(nx + s * 0.026, ny - s * 0.12, s * 0.008, s * 0.12);
+      }
+      // building: steps, columns, pediment, drum, gold dome, lantern and spire
+      ctx.fillStyle = '#9a9a92'; ctx.fillRect(x + s * 0.2, y + s * 0.9, s * 0.6, s * 0.1); ctx.fillRect(x + s * 0.24, y + s * 0.86, s * 0.52, s * 0.04);
+      ctx.fillStyle = '#e8e6dc'; ctx.fillRect(x + s * 0.28, y + s * 0.7, s * 0.44, s * 0.16);
+      ctx.fillStyle = '#b8b8ae'; for (let i = 0; i < 6; i++) ctx.fillRect(x + s * (0.3 + i * 0.075), y + s * 0.7, s * 0.03, s * 0.16);
+      ctx.fillStyle = '#e8e6dc'; ctx.beginPath(); ctx.moveTo(x + s * 0.24, y + s * 0.7); ctx.lineTo(x + s * 0.5, y + s * 0.62); ctx.lineTo(x + s * 0.76, y + s * 0.7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#d6d4c8'; ctx.fillRect(x + s * 0.36, y + s * 0.56, s * 0.28, s * 0.07);
+      ctx.fillStyle = '#d9a520'; ctx.beginPath(); ctx.arc(cx, y + s * 0.56, s * 0.14, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f0c850'; ctx.beginPath(); ctx.arc(cx - s * 0.04, y + s * 0.5, s * 0.04, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d9a520'; ctx.fillRect(cx - s * 0.02, y + s * 0.4, s * 0.04, s * 0.03); ctx.fillRect(cx - s * 0.006, y + s * 0.35, s * 0.012, s * 0.05);
       break;
     }
     default: {
