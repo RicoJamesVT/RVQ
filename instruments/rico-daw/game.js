@@ -557,4 +557,29 @@
       togglePlay();
     }
   });
+
+  /* RVQ share hook: lets the game read / write this session so players can share and remix it.
+     Used by installRVQShare() in game.js. Harmless when the page is opened on its own. */
+  window.__rvq = {
+    get: function () {
+      return JSON.stringify({
+        bpm: state.bpm,
+        tracks: state.tracks.map(function (t) {
+          return { mute: t.mute, volume: t.volume, activeScene: t.activeScene, patterns: t.patterns };
+        })
+      });
+    },
+    set: function (json) {
+      var d = JSON.parse(json);
+      state.bpm = d.bpm;
+      d.tracks.forEach(function (t, i) {
+        var T = state.tracks[i];
+        T.mute = !!t.mute;
+        T.volume = t.volume;
+        T.activeScene = t.activeScene;
+        T.patterns = t.patterns.map(function (p) { return p.map(Boolean); });
+        if (T.gainNode) T.gainNode.gain.value = T.mute ? 0 : T.volume;
+      });
+    }
+  };
 })();
