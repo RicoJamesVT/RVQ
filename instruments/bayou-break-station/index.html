@@ -819,6 +819,7 @@ html,body{
   let sliceStates = [];
   let sliceBounds = [];
   let currentBreakBuffer = null;
+  let lastBreak = null; // { events, loopLen } of the crate that was dug (null for an uploaded file)
   let previewSource = null;
   let previewStartTime = 0;
 
@@ -964,7 +965,8 @@ html,body{
     const offlineCtx = new OfflineAudioContext(1, Math.max(1, Math.ceil(AC.sampleRate*loopLen)), AC.sampleRate);
     const chainIn = buildVintageChain(offlineCtx, offlineCtx.destination);
     events.forEach(function(ev){
-      PADS[ev.pad].play(offlineCtx, chainIn, ev.time, ev.pitch || 0, false);
+      // humanize() can nudge the first hit slightly below 0, which WebAudio rejects -- clamp it
+      PADS[ev.pad].play(offlineCtx, chainIn, Math.max(0, ev.time), ev.pitch || 0, false);
     });
     return offlineCtx.startRendering();
   }
@@ -1003,6 +1005,7 @@ html,body{
       events.push({ pad:6, time:(Math.random()<0.5?14:30)*stepDur+humanize(), pitch:0 });
     }
 
+    lastBreak = { events: events.map(function(e){ return { pad:e.pad, time:e.time, pitch:e.pitch||0 }; }), loopLen: loopLen };
     return renderBreak(events, loopLen).then(function(rendered){
       currentBreakBuffer = rendered;
       sliceBounds = computeSliceBounds(rendered, sliceCount);
@@ -1019,6 +1022,7 @@ html,body{
     const reader = new FileReader();
     reader.onload = function(){
       AC.decodeAudioData(reader.result.slice(0), function(decoded){
+        lastBreak = null;
         currentBreakBuffer = decoded;
         sliceBounds = computeSliceBounds(decoded, sliceCount);
         drawWaveform(decoded, sliceBounds);
@@ -1068,6 +1072,57 @@ html,body{
   window.addEventListener('resize', function(){
     if(currentBreakBuffer) drawWaveform(currentBreakBuffer, sliceBounds);
   });
+
+  /* RVQ share hook: lets the game read / write this session so players can share and remix it.
+     Used by installRVQShare() in game.js. Harmless when the page is opened on its own. */
+  window.__rvq = {
+    get: function(){
+      var q = function(id){ return document.getElementById(id); };
+      return JSON.stringify({
+        tempo: parseInt(q('breakTempo').value,10),
+        sliceCount: sliceCount,
+        rev: sliceStates.map(function(s){ return !!s.reverse; }),
+        pads: padStates.map(function(p){ return { pitch:p.pitch, dust:!!p.dust }; }),
+        synth: { wave: synthParams.wave, cutoff: parseFloat(q('cutoff').value), reso: parseFloat(q('reso').value),
+                 wobble: parseFloat(q('wobble').value), crush: parseFloat(q('crush').value), decay: parseFloat(q('decay').value) },
+        brk: lastBreak ? { loopLen: lastBreak.loopLen, ev: lastBreak.events } : null
+      });
+    },
+    set: function(json){
+      var d = JSON.parse(json);
+      var q = function(id){ return document.getElementById(id); };
+      var fire = function(el, type){ el.dispatchEvent(new Event(type, { bubbles:true })); };
+      stopPreview();
+      // synth
+      var wb = document.querySelector('.wave-btn[data-wave="'+d.synth.wave+'"]');
+      if(wb) wb.click();
+      [['cutoff','cutoff'],['reso','reso'],['wobble','wobble'],['crush','crush'],['decay','decay']].forEach(function(a){
+        var el = q(a[0]); el.value = String(d.synth[a[1]]); fire(el, 'input');
+      });
+      // pads
+      d.pads.forEach(function(p, i){
+        var sl = padsGrid.querySelector('.pitch[data-pad="'+i+'"]'); sl.value = String(p.pitch); fire(sl, 'input');
+        padStates[i].dust = !!p.dust;
+        padsGrid.querySelector('.dust-toggle[data-pad="'+i+'"]').classList.toggle('active', !!p.dust);
+      });
+      // break + slices
+      q('breakTempo').value = String(d.tempo); q('breakTempoVal').textContent = String(d.tempo);
+      var sc = q('sliceCount'); sc.value = String(d.sliceCount); fire(sc, 'change'); // rebuilds the slice pads
+      d.rev.forEach(function(r, i){
+        if(!sliceStates[i]) return;
+        sliceStates[i].reverse = !!r;
+        var b = document.querySelector('.rev-toggle[data-slice="'+i+'"]'); if(b) b.classList.toggle('active', !!r);
+      });
+      if(d.brk && d.brk.ev && d.brk.ev.length){
+        lastBreak = { events: d.brk.ev, loopLen: d.brk.loopLen };
+        return renderBreak(d.brk.ev, d.brk.loopLen).then(function(rendered){
+          currentBreakBuffer = rendered;
+          sliceBounds = computeSliceBounds(rendered, sliceCount);
+          drawWaveform(rendered, sliceBounds);
+        });
+      }
+    }
+  };
 
   // expose a tiny API for later embedding into game.js
   window.BayouBreakStation = {
