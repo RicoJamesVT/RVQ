@@ -63597,6 +63597,86 @@ function installRVQShare(env) {
       set: (w, d) => w.__rvq.set(JSON.stringify(d)),
       summary: (d) => d.bpm + ' BPM \u00b7 ' + d.tracks.reduce((a, t) => a + t.patterns.reduce((b, r) => b + r.reduce((c, x) => c + x, 0), 0), 0) + ' steps across 4 tracks',
     },
+
+    // ---- RI-COMPOSER (the full project; the page keeps it in one object, P, and has reset() to load a new one) ----
+    // Card format is compact: tracks reference no ids, clips point at a track by index, notes are [pitch, start, length, velocity].
+    {
+      state: 'riComposerApp', id: 'ricomposer', label: 'RI-COMPOSER', persists: true,
+      get: (w) => {
+        const P = getJSON(w, 'P');
+        const tid = {};
+        P.tracks.forEach((t, i) => { tid[t.id] = i; });
+        return {
+          name: P.name, bpm: P.bpm, key: P.key, scale: P.scale,
+          tracks: P.tracks.map((t) => ({ name: t.name, type: t.type, color: t.color, inst: t.inst, vol: t.vol, pan: t.pan, mute: t.mute ? 1 : 0, solo: t.solo ? 1 : 0, fx: t.fx || [] })),
+          clips: P.clips.filter((c) => tid[c.tid] !== undefined).map((c) => ({ t: tid[c.tid], name: c.name, start: c.start, len: c.len, n: (c.notes || []).map((n) => [n.p, n.s, n.d, n.v]) })),
+        };
+      },
+      validate(d) {
+        if (!d || typeof d !== 'object' || !Array.isArray(d.tracks) || !Array.isArray(d.clips)) return null;
+        if (d.tracks.length < 1 || d.tracks.length > 16 || d.clips.length > 200) return null;
+        const NN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const SCALES = ['major', 'minor', 'harmonicMinor', 'melodicMinor', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian', 'pentatonicMajor', 'pentatonicMinor', 'blues', 'chromatic'];
+        const MIDI = ('grand-piano electric-piano bright-piano harpsichord organ clavinet sub-bass synth-bass fm-bass pluck-bass double-bass saw-lead square-lead fm-lead pulse-lead '
+          + 'warm-pad string-pad choir-pad glass-pad basic-synth pluck-synth bell-synth square-wave triangle-wave sawtooth-wave chimes marimba xylophone vibraphone kalimba celeste '
+          + 'glockenspiel steel-pan guitar harp pizzicato ukulele banjo violin cello tenor-violin fiddle guzheng flute piccolo saxophone bassoon oboe trumpet euphonium didgeridoo '
+          + 'vocal-synth orchestra-hit').split(' ');
+        const DRUM = 'drum-sampler punchy-kit 808-kit acoustic-kit lofi-kit electronic-kit synth-drum-kit drum-synth bongos wooden-block taiko maracas'.split(' ');
+        const num = (v, lo, hi, def, dp) => { v = Number(v); if (!Number.isFinite(v)) return def; const m = Math.pow(10, dp == null ? 2 : dp); return Math.round(Math.min(hi, Math.max(lo, v)) * m) / m; };
+        const FX = {
+          reverb: { decay: [0.2, 6, 2.5], wet: [0, 1, 0.35] },
+          delay: { delayTime: [0.01, 2, 0.3], feedback: [0, 0.95, 0.35], wet: [0, 1, 0.3] },
+          distortion: { distortion: [0, 1, 0.3], wet: [0, 1, 0.3] },
+          filter: { frequency: [20, 20000, 2000], wet: [0, 1, 1] },
+          compression: { threshold: [-60, 0, -18], ratio: [1, 20, 4] },
+        };
+        const tracks = [];
+        for (const t of d.tracks) {
+          if (!t || typeof t !== 'object') return null;
+          const type = t.type === 'drum' ? 'drum' : 'midi';
+          const fx = [];
+          for (const f of (Array.isArray(t.fx) ? t.fx.slice(0, 6) : [])) {
+            if (!f || !FX[f.type]) continue;
+            const o = { type: f.type };
+            for (const k in FX[f.type]) { const r = FX[f.type][k]; o[k] = num(f[k], r[0], r[1], r[2]); }
+            fx.push(o);
+          }
+          tracks.push({ name: cleanName(t.name).slice(0, 20) || 'Track', type,
+            color: oneOf(t.color, ['drums', 'bass', 'keys', 'melody', 'vocals', 'fx'], type === 'drum' ? 'drums' : 'keys'),
+            inst: type === 'drum' ? oneOf(t.inst, DRUM, 'drum-sampler') : oneOf(t.inst, MIDI, 'electric-piano'),
+            vol: num(t.vol, 0, 1, 0.7), pan: num(t.pan, -1, 1, 0), mute: t.mute ? 1 : 0, solo: t.solo ? 1 : 0, fx });
+        }
+        const clips = [];
+        let total = 0;
+        for (const c of d.clips) {
+          if (!c || typeof c !== 'object' || !Array.isArray(c.n)) return null;
+          const ti = Math.round(Number(c.t));
+          if (!Number.isFinite(ti) || ti < 0 || ti >= tracks.length) continue;
+          const len = num(c.len, 0.25, 64, 2, 3);
+          if (c.n.length > 3000) return null;
+          total += c.n.length;
+          if (total > 8000) return null;
+          const n = [];
+          for (const x of c.n) {
+            if (!Array.isArray(x) || x.length < 4) return null;
+            n.push([int(x[0], 0, 127, 60), num(x[1], 0, len * 4 + 4, 0, 4), num(x[2], 0.03, 64, 0.25, 4), int(x[3], 1, 127, 100)]);
+          }
+          clips.push({ t: ti, name: cleanName(c.name).slice(0, 20) || 'Clip', start: num(c.start, 0, 512, 0, 3), len, n });
+        }
+        return { name: cleanName(d.name) || 'Untitled', bpm: int(d.bpm, 40, 240, 110), key: oneOf(d.key, NN, 'C'), scale: oneOf(d.scale, SCALES, 'minor'), tracks, clips };
+      },
+      set: (w, d) => {
+        const sid = (p) => p + Math.random().toString(36).slice(2, 8).padEnd(6, '0');
+        const tids = d.tracks.map(() => sid('t'));
+        const P = {
+          name: d.name, bpm: d.bpm, key: d.key, scale: d.scale,
+          tracks: d.tracks.map((t, i) => ({ id: tids[i], name: t.name, type: t.type, color: t.color, inst: t.inst, vol: t.vol, pan: t.pan, mute: t.mute, solo: t.solo, fx: t.fx })),
+          clips: d.clips.map((c) => ({ id: sid('c'), tid: tids[c.t], name: c.name, start: c.start, len: c.len, notes: c.n.map((x) => ({ p: x[0], s: x[1], d: x[2], v: x[3] })) })),
+        };
+        putJSON(w, 'function(p){P=p;reset()}', P);
+      },
+      summary: (d) => d.bpm + ' BPM \u00b7 ' + d.key + ' ' + d.scale + ' \u00b7 ' + d.tracks.length + ' tracks \u00b7 ' + d.clips.reduce((a, c) => a + c.n.length, 0) + ' notes',
+    },
   ];
   const byId = {}, byKey = {};
   ADAPTERS.forEach((a) => { byId[a.id] = a; byKey[a.state + (a.sub ? ':' + a.sub : '')] = a; });
@@ -63801,8 +63881,10 @@ function installRVQShare(env) {
   function loadIntoCurrent(card) {
     const a = byId[card.app];
     if (ctx && ctx.win && ctx.ent && ctx.ent.id === card.app) {
-      try { a.set(ctx.win, a.validate(card.data)); } catch (e) { toast('Could not load that creation.'); return false; }
-      toast('Loaded "' + card.name + '" — remix away!');
+      const clean = a.validate(card.data);
+      const bk = backupBefore(ctx.ent, ctx.win, clean);
+      try { a.set(ctx.win, clean); } catch (e) { toast('Could not load that creation.'); return false; }
+      toast('Loaded "' + card.name + '" \u2014 remix away!' + (bk ? ' Your previous version is saved in MY SONGS.' : ''));
       return true;
     }
     pending = { app: card.app, card };
@@ -63810,6 +63892,21 @@ function installRVQShare(env) {
     return true;
   }
   const remixOf = (card) => Object.assign({}, card, { from: card.id, id: rid(), t: Date.now() });
+  // Loading a creation replaces whatever is on the instrument's screen. So that never costs a player their own work,
+  // the current state is first tucked into MY SONGS as "\u21a9 <name>" (one backup per instrument, the latest) --
+  // unless the instrument is untouched since it opened (apps that restore a saved project on open say persists:true).
+  function backupBefore(ent, w, incoming) {
+    try {
+      const cur = ent.validate(ent.get(w));
+      if (!cur) return false;
+      const j = JSON.stringify(cur);
+      if (j === JSON.stringify(incoming)) return false;
+      if (!ent.persists && w.__rvqInit && j === w.__rvqInit) return false;
+      const list = loadLib().filter((c) => !(c.app === ent.id && c.name.charAt(0) === '\u21a9'));
+      list.unshift({ v: 1, app: ent.id, name: cleanName('\u21a9 ' + (cur.name || 'before remix')), data: cur, id: rid(), from: null, t: Date.now() });
+      return saveLib(list);
+    } catch (e) { return false; }
+  }
 
   function render() {
     ensureRoot();
@@ -63840,7 +63937,8 @@ function installRVQShare(env) {
     const row2 = mk('div', 'rvq-row');
     row2.appendChild(btn('COPY SHARE LINK', '', async () => {
       const code = await encodeCard(current());
-      setMsg(msg, (await copyText(linkFor(code))) ? 'Link copied. Send it to a friend!' : 'Could not copy. Use COPY CODE instead.', false);
+      const big = code.length > 6000;
+      setMsg(msg, (await copyText(linkFor(code))) ? (big ? 'Link copied. It is a big one: if it gets cut off in a message, use COPY CODE.' : 'Link copied. Send it to a friend!') : 'Could not copy. Use COPY CODE instead.', false);
     }));
     row2.appendChild(btn('COPY CODE', '', async () => {
       const code = await encodeCard(current());
@@ -63957,9 +64055,15 @@ function installRVQShare(env) {
     try { w = frame.contentWindow; if (!w || !w.document || w.document.readyState !== 'complete' || !w.document.body || !w.document.body.firstChild) return; } catch (e) { return; }
     if (w.__rvqSeen) return;
     w.__rvqSeen = 1;
+    try { w.__rvqInit = JSON.stringify(ent.validate(ent.get(w))); } catch (e) { w.__rvqInit = null; }
     if (pending && pending.app === ent.id) {
       const p = pending; pending = null;
-      try { ent.set(w, ent.validate(p.card.data)); toast('Loaded "' + p.card.name + '" \u2014 remix away!'); } catch (e) { toast('Could not load that creation.'); }
+      try {
+        const clean = ent.validate(p.card.data);
+        const bk = backupBefore(ent, w, clean);
+        ent.set(w, clean);
+        toast('Loaded "' + p.card.name + '" \u2014 remix away!' + (bk ? ' Your previous version is saved in MY SONGS.' : ''));
+      } catch (e) { toast('Could not load that creation.'); }
     }
   }
   setInterval(tick, 350);
@@ -63996,6 +64100,7 @@ installRVQShare({
     filterLabApp:    { overlay: () => filterLabOverlayEl,    frame: () => filterLabOverlayFrame },
     bayouBreakApp:   { overlay: () => bayouBreakOverlayEl,   frame: () => bayouBreakOverlayFrame },
     ricoDawApp:      { overlay: () => ricoDawOverlayEl,      frame: () => ricoDawOverlayFrame },
+    riComposerApp:   { overlay: () => riComposerOverlayEl,   frame: () => riComposerOverlayFrame },
     // Rico's Lab and Santos' Stu share one overlay; activeLabApp says which instrument is loaded in it.
     labApp:          { overlay: () => labOverlayEl,          frame: () => labOverlayFrame, key: () => activeLabApp },
   },
